@@ -4,7 +4,8 @@ import { StyleSheet, Text, View } from 'react-native';
 export default function App() {
   return (
     <View style={styles.container}>
-      <Text>Open up App.js to start working on your app!</Text>
+      <Text style={styles.title}>Hello 👋</Text>
+      <Text style={styles.subtitle}>Ini Trah, aplikasi silsilah keluarga</Text>
       <StatusBar style="auto" />
     </View>
   );
@@ -16,5 +17,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
+    padding: 24,
+  },
+  title: {
+    fontSize: 48,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  subtitle: {
+    marginTop: 8,
+    fontSize: 18,
+    color: '#4b5563',
+    textAlign: 'center',
   },
 });

@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "hello-rn",
-    "slug": "hello-rn",
+    "name": "Trah",
+    "slug": "trah",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -19,6 +19,9 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "experiments": {
+      "baseUrl": "/trah"
     }
   }
 }
