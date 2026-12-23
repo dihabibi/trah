@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cek sambungan Trah</title>
+<style>
+  :root { --bg: #f0efe0; --ink: #1a2a57; --grey: #56648c; --line: #d3d8cc; --btn: #304b8e; --ok: #1f7a4d; --bad: #b3261e; --soft: #d3ebee; }
+  * { box-sizing: border-box; } body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 system-ui, -apple-system, sans-serif; }
+  main { max-width: 34rem; margin: 0 auto; padding: 32px 24px 56px; } h1 { font-size: 30px; line-height: 1.2; font-weight: 500; margin: 0 0 6px; } p { margin: 0; } .sub { color: var(--grey); }
+  ol { list-style: none; margin: 26px 0 0; padding: 0; } li { display: flex; gap: 14px; padding: 15px 0; border-top: 1px solid var(--line); } li b { font-weight: 600; } li p { color: var(--grey); font-size: 15.5px; } li[data-s="bad"] p { color: var(--bad); }
+  svg { flex: none; width: 26px; height: 26px; margin-top: 1px; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke: var(--line); } [data-s="ok"] svg { stroke: var(--ok); } [data-s="bad"] svg { stroke: var(--bad); } [data-s="info"] svg { stroke: var(--grey); }
+  [data-s="wait"] svg { animation: putar 1s linear infinite; } @keyframes putar { to { transform: rotate(1turn); } } @media (prefers-reduced-motion: reduce) { [data-s="wait"] svg { animation-duration: 4s; } }
+  .end { margin-top: 24px; padding: 18px 20px; border-radius: 20px; background: var(--soft); } .end:empty { display: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; } a.btn, button { font: inherit; font-weight: 600; min-height: 50px; padding: 0 22px; border-radius: 25px; border: 1.4px solid var(--btn); background: transparent; color: var(--ink); display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; } .btn.main { background: var(--btn); color: #fff; }
+  :focus-visible { outline: 3px solid #4688bd; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cek sambungan Trah</h1>
+  <p class="sub">Halaman ini memeriksa apakah penyimpanan online sudah siap dipakai. Tidak ada data yang diubah.</p>
+  <ol id="l" aria-live="polite"></ol>
+  <div class="end" id="end" role="status"></div>
+  <div class="row"><button id="again">Cek lagi</button><a class="btn" href="https://github.com/dihabibi/trah/blob/main/docs/supabase-setup.md">Buka panduan</a></div>
+</main>
+<script>
+// Sama dengan src/cloud/config.js. Kunci ini memang boleh publik.
+const URL_ = 'https://yonaipnuapjsmzfubijd.supabase.co', KEY = 'sb_publishable_mph0RiOJPR4Oua3RT6RvhA_NaclHz_V';
+const ICON = { ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', bad: '<path d="M7 7l10 10M17 7L7 17"/>', wait: '<path d="M12 4a8 8 0 1 0 8 8"/>', info: '<path d="M6 12h12"/>' };
+const list = document.getElementById('l'), end = document.getElementById('end');
+const get = async (path, body) => {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+  try { const r = await fetch(URL_ + path, { method: body ? 'POST' : 'GET', signal: c.signal, cache: 'no-store', headers: { apikey: KEY, ...(body && { 'content-type': 'application/json' }) }, body: body && JSON.stringify(body) }); let j = null; try { j = await r.json(); } catch {} return { status: r.status, j }; } catch { return { status: 0, j: null }; } finally { clearTimeout(t); }
+};
+// Tabel atau fungsi yang belum dibuat dijawab PGRST205 atau PGRST202. Jawaban "tidak punya izin" justru berarti sudah ada dan terkunci.
+const there = r => (r.status === 0 ? null : r.status === 503 || (r.j && /^PGRST00/.test(r.j.code || '')) ? null : !(r.j && /^PGRST20[25]$/.test(r.j.code || '')) && r.status !== 404);
+const show = (id, s, t, x) => { let e = document.getElementById(id); if (!e) { e = document.createElement('li'); e.id = id; list.append(e); } e.dataset.s = s; e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[s]}</svg><div><b></b><p></p></div>`; e.querySelector('b').textContent = t; e.querySelector('p').textContent = x || ''; };
+let run = 0;
+async function check() {
+  const me = ++run; list.innerHTML = ''; end.textContent = ''; let bad = 0; const put = (id, ok, t, x) => { if (ok === false) bad++; show(id, ok === true ? 'ok' : ok === false ? 'bad' : 'info', t, x); };
+  show('p', 'wait', 'Menghubungi proyek Supabase'); const s = await get('/auth/v1/settings'); if (me !== run) return;
+  if (s.status !== 200 || !s.j) {
+    put('p', false, 'Proyek Supabase belum bisa dihubungi', s.status === 401 || s.status === 403 ? 'Kuncinya ditolak. Kirim ulang Publishable key ke Claude (langkah 19).' : navigator.onLine === false ? 'Internet di perangkat ini sedang mati.' : 'Proyeknya mungkin sedang berhenti atau belum selesai disiapkan. Buka dashboard Supabase, tekan Resume project kalau ada, lalu cek lagi.');
+    end.textContent = 'Yang lain baru bisa dicek setelah proyeknya tersambung.'; return;
+  }
+  put('p', true, 'Proyek Supabase tersambung'); const e = s.j.external || {};
+  for (const [id, t] of [['f1', 'Berkas SQL 1'], ['f2', 'Berkas SQL 2'], ['f3', 'Berkas SQL 3']]) show(id, 'wait', t);
+  const [a, b, c] = (await Promise.all([get('/rest/v1/trees?select=id&limit=1'), get('/rest/v1/rpc/set_me', { p_tree: '00000000-0000-0000-0000-000000000000', p_person: 'x' }), get('/rest/v1/rpc/undo_change', { p_id: 0 })])).map(there); if (me !== run) return;
+  const sql = (id, ok, n, f) => put(id, ok, ok ? `Berkas SQL ${n} terpasang` : ok === false ? `Berkas SQL ${n} belum terpasang` : `Berkas SQL ${n} belum bisa dicek`, ok ? '' : ok === false ? `Jalankan ${f} di SQL Editor (langkah ${n === 1 ? 6 : 9}).` : 'Tunggu sebentar, lalu tekan Cek lagi.');
+  sql('f1', a, 1, '0001_inti.sql'); sql('f2', b, 2, '0002_undangan.sql'); sql('f3', c, 3, '0003_catatan.sql');
+  put('g', !!e.google, e.google ? 'Login Google menyala' : 'Login Google belum menyala', e.google ? '' : 'Nyalakan Google, isi Client ID dan Client secret, lalu tekan Save (langkah 16).');
+  put('d', !s.j.disable_signup, s.j.disable_signup ? 'Pendaftaran akun baru dimatikan' : 'Akun baru boleh masuk', s.j.disable_signup ? 'Nyalakan "Allow new users to sign up" di halaman Sign In / Providers. Tanpa itu saudaramu ditolak.' : '');
+  if (e.email || e.anonymous_users) put('m', null, `Saran: matikan login ${[e.email && 'Email', e.anonymous_users && 'anonim'].filter(Boolean).join(' dan ')}`, 'Tidak wajib. Supaya orang hanya bisa masuk lewat Google (langkah 17).');
+  const wait = [a, b, c].includes(null);
+  end.innerHTML = bad ? `<b>${bad} hal belum beres.</b> Ikuti langkah yang ditulis merah di atas, lalu tekan Cek lagi.` : wait ? 'Sebagian belum bisa dicek. Tekan Cek lagi sebentar lagi.' : '<b>Bagian yang bisa dicek dari sini sudah siap.</b> Terakhir, coba masuk dari Trah: buka Lainnya, lalu Bagikan ke keluarga.<div class="row"><a class="btn main" href="./">Buka Trah</a></div>';
+}
+document.getElementById('again').onclick = check; check();
+</script>
+</body>
+</html>
