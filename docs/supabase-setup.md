@@ -49,7 +49,7 @@ Bagian ini bolak-balik antara dua situs. Buka keduanya di tab berbeda.
     - Authorized JavaScript origins: `https://dihabibi.github.io`
     - Authorized redirect URIs: tempel Callback URL dari langkah 10
 14. Simpan, lalu salin **Client ID** dan **Client secret** yang muncul. Simpan sekarang juga, karena rahasianya mungkin tidak ditampilkan lagi nanti.
-15. Buka menu **Audience**, lalu tekan **Publish app** supaya statusnya menjadi **In production** dan semua saudara bisa masuk. Trah hanya meminta nama, email, dan foto profil. Jangan menambah izin (scope) lain.
+15. Menu **Audience** tidak perlu diubah. Statusnya boleh tetap **Testing**, dan tombol **Publish app** yang mati tidak masalah. Google mengecualikan aplikasi yang hanya meminta nama, email, dan foto profil: siapa saja bisa masuk tanpa didaftarkan dulu. Trah hanya meminta tiga itu, jadi jangan menambah izin (scope) lain.
 
 **Kembali ke Supabase**
 
@@ -97,6 +97,7 @@ Kalau salah satunya terlanjur tersebar, buat yang baru di halaman yang sama dan 
 |---|---|
 | "Login Google belum dinyalakan." | Langkah 16 belum disimpan |
 | Google menulis `redirect_uri_mismatch` | Callback URL di langkah 13 tidak sama persis |
+| Google menulis "Access blocked" untuk saudara tertentu | Buka **Audience**, tekan **Add users**, lalu masukkan emailnya |
 | Setelah login mendarat di `localhost` atau halaman lain | Langkah 18 belum benar |
 | "Belum bisa tersambung" padahal internet lancar | Proyek sedang berhenti, tekan **Resume project** |
 | "Ada yang tidak beres." saat menekan Bagikan | Berkas SQL belum dijalankan semua |
