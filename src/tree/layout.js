@@ -1,6 +1,6 @@
 // Posisi tiap unit di pohon. x,y = pusat foto pertama; s = ukuran foto; f/r = ukuran huruf nama/keterangan; th = tinggi teks.
 import { textWidth } from '../data/metrics';
-import { rel, nick, unitOf, cmpBirth } from '../data/kin';
+import { elder, rel, nick, unitOf } from '../data/kin';
 import { cfg } from '../ui/cfg';
 
 export const pairW = (n, s) => s * (1 + 0.84 * n);
@@ -27,17 +27,27 @@ export function layout(st, U, { box, wide, fold }) {
     T[id] = { id, x, y, s, f, r, al, op, c, n, l, w, nw, p, th: textH(f, r, l.length), tx: -s / 2 + al * (p - w) / 2, ty: s / 2 + 8 };
   };
   if (!wide) { // tegak: garis langsung di tengah, saudara mengecil di samping
-    const rows = chain.map(id => ({ id, sib: U.map[id].p ? U.map[U.map[id].p].kids.filter(k => k !== id).map(k => st.people[k]).sort(cmpBirth).map(p => p.id) : [] }));
+    const rows = chain.map(id => ({ id, sib: U.map[id].p ? U.map[U.map[id].p].kids.filter(k => k !== id) : [] }));
     let k = U.map[focus].kids; while (k.length) { rows.push({ k }); k = k.flatMap(i => U.map[i].kids); }
     const extra = 18 * (two - 1) + 40 * (ts - 1), n = rows.length, K = Math.max(0.72, Math.min(1.12, BH / (n * (156 + extra) - 38))), s = 68 * K, f = Math.max(18, 21 * K) * ts, r = 13.5 * ts, h = s + 8 + textH(f, r);
     const step = n > 1 ? Math.max(h + 28, Math.min(178 + extra, (BH - h) / (n - 1))) : 0, y0 = box.t + Math.max(0, (BH - h - step * (n - 1)) / 2) + s / 2;
+    // Kakak di kiri, adik di kanan. Yang belum diketahui mengisi sisi yang lebih kosong.
+    const m = 46 * Math.max(0.86, K); let lo = cx, hi = cx;
+    for (const R of rows) if (R.id) {
+      R.l = R.sib.filter(v => elder(st, v, R.id) === true); R.r = R.sib.filter(v => elder(st, v, R.id) === false); const rest = R.sib.filter(v => elder(st, v, R.id) == null), a = Math.max(0, Math.min(rest.length, (R.sib.length >> 1) - R.l.length));
+      R.l = [...rest.slice(0, a), ...R.l]; R.r = [...R.r, ...rest.slice(a)];
+      const wide1 = Math.max(56, ...R.sib.map(v => Math.max(pairW(U.map[v].sp.length, m), textWidth(names(st, U.map[v], true), 16 * ts), ...labels(st, U.map[v], true).map(q => textWidth(q, r, 't'))))), mid = Math.max(pairW(U.map[R.id].sp.length, s), textWidth(names(st, U.map[R.id]), f), ...labels(st, U.map[R.id]).map(q => textWidth(q, r, 't'))) / 2;
+      R.gap = Math.max(R.sib.length > 2 ? 0 : Math.min(141, W / 2 - 34), mid + wide1 / 2 + 18); R.step = wide1 + 20;
+      if (R.l.length) lo = Math.min(lo, cx - R.gap - (R.l.length - 1) * R.step - wide1 / 2); if (R.r.length) hi = Math.max(hi, cx + R.gap + (R.r.length - 1) * R.step + wide1 / 2);
+      lo = Math.min(lo, cx - mid); hi = Math.max(hi, cx + mid);
+    } else { const c = R.k.length, w2 = ((c - 1) / 2) * Math.min(124, Math.max(98, W / c)) * ts + 40; lo = Math.min(lo, cx - w2); hi = Math.max(hi, cx + w2); }
+    const dx = hi > box.r ? -Math.min(hi - box.r, Math.max(0, lo - box.l)) : lo < box.l ? Math.min(box.l - lo, Math.max(0, box.r - hi)) : 0, X0 = cx + dx; // semuanya di satu sisi: garis tengahnya digeser supaya muat
     rows.forEach((R, i) => {
       const y = y0 + i * step, at = (id, X, size, ff, c) => put(id, X - pairW(U.map[id].sp.length, size) / 2 + size / 2, y + (s - size) * 0.18, size, ff, r, 1, 1, c);
       if (R.id) {
-        at(R.id, cx, s, f, false); const m = 46 * Math.max(0.86, K), half = R.sib.length >> 1;
-        const mid = Math.max(pairW(U.map[R.id].sp.length, s), T[R.id].w) / 2, gap = Math.max(Math.min(141, W / 2 - 34), mid + 46);
-        R.sib.forEach((v, j) => { const left = j < half, q = left ? half - 1 - j : j - half; at(v, cx + (left ? -1 : 1) * (gap + q * 96 * ts), m, 16 * ts, true); });
-      } else { const c = R.k.length, m = c > 1 ? s * 0.84 : s, g = Math.min(124, Math.max(98, W / c)) * ts; R.k.forEach((v, j) => at(v, cx + (j - (c - 1) / 2) * g, m, c > 1 ? 17.5 * ts : f, c > 1)); }
+        at(R.id, X0, s, f, false);
+        R.l.forEach((v, j) => at(v, X0 - R.gap - (R.l.length - 1 - j) * R.step, m, 16 * ts, true)); R.r.forEach((v, j) => at(v, X0 + R.gap + j * R.step, m, 16 * ts, true));
+      } else { const c = R.k.length, m = c > 1 ? s * 0.84 : s, g = Math.min(124, Math.max(98, W / c)) * ts; R.k.forEach((v, j) => at(v, X0 + (j - (c - 1) / 2) * g, m, c > 1 ? 17.5 * ts : f, c > 1)); }
     });
   } else { // menyamping: tiap generasi satu kolom
     let row = 0; const R = {}, G = [];

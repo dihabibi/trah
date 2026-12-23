@@ -4,7 +4,7 @@ import { AppState, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleShe
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { IO, useC } from '../theme';
-import { Avatar, CLIP, Err, Expand, Field, Icon, IconBtn, Press, Rise, T, to } from '../ui/kit';
+import { Avatar, CLIP, Err, Expand, Field, Icon, IconBtn, Press, Rise, T, to, Ready } from '../ui/kit';
 import { shortName } from '../data/kin';
 import { inviteUrl, ROLES } from '../cloud/share';
 import { Go, Link, SEAT, Seat, Wait } from './ShareKit';
@@ -93,7 +93,7 @@ export default function Join({ api, code, session, onBack, onOpenTree, toast }) 
         {found.map((p, i) => <Rise key={p.id} d={q ? 0 : 230 + Math.min(i, 8) * 40} y={18} ms={q ? 260 : 600}><Row on={pick === p.id} onPress={() => choose(p.id)} icon={<Avatar p={p} tone={2} s={42} />} t={p.n} /></Rise>)}
         {!found.length && !!q.trim() && <T c={C.grey} style={{ paddingHorizontal: 8, paddingVertical: 10 }}>{`Tidak ada nama "${q.trim()}". Coba ejaan lain, atau pilih yang di bawah ini.`}</T>}
         <Rise d={280 + Math.min(people.length, 9) * 40} y={18}><Row on={pick === NEW} onPress={() => choose(NEW)} icon={<View style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 1.6, borderStyle: 'dashed', borderColor: C.acc, alignItems: 'center', justifyContent: 'center' }}><Icon n="plus" s={20} c={C.acct} /></View>} t="Aku belum ada di sini" /></Rise>
-        <Expand open={pick === NEW}><View style={{ paddingHorizontal: 8, paddingTop: 10, paddingBottom: 6 }}><Field ref={box} label="Nama lengkap kamu" value={name} onChangeText={v => { setName(v); setBad({}); }} bad={bad.name} maxLength={60} returnKeyType="done" onSubmitEditing={next} /><Err on={bad.name} t="Isi nama kamu dulu." /></View></Expand>
+        <Expand open={pick === NEW}><View style={{ paddingHorizontal: 8, paddingTop: 10, paddingBottom: 6 }}><Field ref={box} label="Nama lengkap kamu" autoCapitalize="words" autoCorrect={false} spellCheck={false} value={name} onChangeText={v => { setName(v); setBad({}); }} bad={bad.name} maxLength={60} returnKeyType="done" onSubmitEditing={next} /><Err on={bad.name} t="Isi nama kamu dulu." /></View></Expand>
       </View></>,
     role: () => <><Head {...hd} t="Mau minta izin apa?" x={`${own} tetap bisa mengubahnya nanti.`} />
       <Rise d={220} x={X} y={0} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 }}><Avatar p={{ n: me || '?' }} tone={pick === NEW ? 'sp' : 2} s={42} /><View style={{ flex: 1 }}><T w={6} numberOfLines={1}>{me}</T><T s={14} c={C.grey}>{pick === NEW ? 'Belum ada di pohon' : 'Pilihanmu'}</T></View><Link t="Ganti" c={C.acct} onPress={() => move('who', -1)} style={{ marginRight: -12 }} /></Rise>
@@ -127,7 +127,7 @@ export default function Join({ api, code, session, onBack, onOpenTree, toast }) 
           </View>
         </Rise>
       </KeyboardAvoidingView>
-      <View style={{ position: 'absolute', left: 10, top: 10 }}><IconBtn n="x" label="Tutup undangan" c={C.on} onPress={() => onBack()} /></View>
+      <View style={{ position: 'absolute', left: 10, top: 10 }}><Ready n="x"><IconBtn n="x" label="Tutup undangan" c={C.on} onPress={() => onBack()} /></Ready></View>
     </View>
   );
 }
@@ -135,7 +135,7 @@ export default function Join({ api, code, session, onBack, onOpenTree, toast }) 
 const Acts = ({ children }) => <Rise d={250} style={{ gap: 10, marginTop: 20 }}>{children}</Rise>;
 function Head({ t, x, s, dx, dy }) { const C = useC(); return <><Rise d={120} x={dx} y={dy}><T d s={s} role="heading">{t}</T></Rise>{!!x && <Rise d={180} x={dx} y={dy}><T c={C.grey} style={{ marginTop: 6 }}>{x}</T></Rise>}</>; }
 /* ---------- Pilihan: tanda lingkaran terisi saat dipilih ---------- */
-function Row({ on, onPress, icon, t, x, card }) {
+export function Row({ on, onPress, icon, t, x, card }) {
   const C = useC(), v = useSharedValue(on ? 1 : 0); useEffect(() => { v.value = to(on ? 1 : 0, 420); }, [on]);
   const bg = useAnimatedStyle(() => ({ opacity: v.value })), dot = useAnimatedStyle(() => ({ transform: [{ scale: v.value }] })), ring = useAnimatedStyle(() => ({ opacity: 1 - v.value }));
   return (

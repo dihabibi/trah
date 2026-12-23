@@ -47,7 +47,7 @@ export default function Start({ size, kind, onDone, onRestore, onOnline }) {
         <ScrollView keyboardShouldPersistTaps="handled" style={side && { flexGrow: 0 }} contentContainerStyle={{ padding: kind === 'desk' ? 48 : 24, paddingTop: kind === 'land' ? 16 : 30, paddingBottom: 18 }}>
           <Rise d={620}><T d s={kind === 'land' ? 30 : 36}>Mulai dari kamu</T></Rise>
           <Rise d={690}><T c={C.grey} style={{ marginTop: 6, marginBottom: 16 }}>Lalu tambahkan orang tua, kakek, nenek, dan anak satu per satu.</T></Rise>
-          <Rise d={760}><Field ref={inp} label="Nama kamu" value={n} onChangeText={type} bad={bad} maxLength={60} returnKeyType="done" onSubmitEditing={go} /><Err on={bad} t="Isi nama kamu dulu." /></Rise>
+          <Rise d={760}><Field ref={inp} label="Nama kamu" autoCapitalize="words" autoCorrect={false} spellCheck={false} value={n} onChangeText={type} bad={bad} maxLength={60} returnKeyType="done" onSubmitEditing={go} /><Err on={bad} t="Isi nama kamu dulu." /></Rise>
           <Rise d={830}><Btn t="Buat pohon keluarga" onPress={go} outer={{ marginTop: 12 }} /></Rise>
           <Rise d={900}><Press onPress={onRestore} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: 4 }}><T w={6}>Pulihkan dari cadangan</T></Press>{onOnline && <Press ref={door} onPress={() => originOf(door, onOnline)} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}><T w={6}>Buka pohon online</T></Press>}<T s={14} c={C.grey} style={{ textAlign: 'center' }}>{onOnline ? 'Mulai tanpa login. Tersimpan di perangkat ini dulu, bisa dibagikan nanti.' : 'Tanpa login. Tersimpan di perangkat ini saja.'}</T></Rise>
         </ScrollView>

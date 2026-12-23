@@ -31,6 +31,7 @@ const face = p => (p && p._ && p._.ph) || '';
 const nameOf = (c, st, id) => nick(((c.after && c.after._ && c.after._.n) || {})[id]) || nick(st && st.people && st.people[id]) || GONE;
 const parentsOf = (st, uid) => { const u = uid && st && st.unions && st.unions[uid]; return u ? [u.a, u.b].map(x => nick(x && st.people[x])).filter(Boolean) : []; };
 const pair = (c, st, u) => [u && u.a, u && u.b].filter(Boolean).map(x => nameOf(c, st, x));
+const turn = (c, st, u) => (Array.isArray(u && u.o) ? u.o.map(x => nick(st && st.people && st.people[x])).filter(Boolean).join(', ') : ''); // urutan anak, tertua dulu
 const txt = s => String(s || '').trim();
 const story = s => [s.y, s.t].filter(Boolean).join(', ');
 
@@ -58,7 +59,7 @@ export function rows(c, st) {
   const one = c.op === 'add' || c.op === 'restore' ? 'b' : c.op === 'delete' ? 'a' : null, src = one && { ...c, before: one === 'a' ? c.before : null, after: one === 'a' ? null : c.after };
   const shape = l => (one ? l.map(d => ({ ...d, [one === 'a' ? 'b' : 'a']: null })) : l);
   if (c.kind === 'union') {
-    const u = c.before || {}, w = c.after || {}, nm = x => and(pair(c, st, x)), l = [{ k: 'u', label: 'Pasangan', a: nm(u), b: nm(w) }, { k: 'y', label: 'Tahun menikah', a: txt(u.y), b: txt(w.y) }];
+    const u = c.before || {}, w = c.after || {}, nm = x => and(pair(c, st, x)), l = [{ k: 'u', label: 'Pasangan', a: nm(u), b: nm(w) }, { k: 'y', label: 'Tahun menikah', a: txt(u.y), b: txt(w.y) }, { k: 'o', label: 'Urutan anak', a: turn(c, st, u), b: turn(c, st, w) }];
     return one ? shape(l).filter(d => d[one]) : l.filter(d => d.a !== d.b);
   }
   const l = diffPerson(one ? src : c, st).flatMap(d => (d.k === 'd' ? [{ ...d, a: d.a.replace(/^Wafat /, ''), b: d.b.replace(/^Wafat /, '') }] : d.k !== 's' ? [d] : [
@@ -106,6 +107,7 @@ function union(c, st, undo) {
   if (into.length) return undo && stay.length ? [`mengembalikan ${and(into)} sebagai pasangan ${and(stay)}`, ''] : [note, wed];
   if (out.length) return [stay.length ? `${undo ? 'membatalkan catatan' : 'mengosongkan'} pasangan ${and(stay)}` : `mengosongkan keluarga ${and(out)}`, 'Sebelumnya ' + and(out)];
   const d = { a: txt(u.y), b: txt(w.y) };
+  if (d.a === d.b && String(u.o || '') !== String(w.o || '')) return [`${undo ? 'membatalkan perubahan' : 'mengatur'} urutan anak ${and(who)}`, turn(c, st, w)];
   if (d.a === d.b) return [`mengubah catatan ${what}`, ''];
   return undo ? [`membatalkan perubahan tahun menikah ${and(who)}`, back(d)] : [`${verb(d)} tahun menikah ${and(who)}`, chg(d)];
 }

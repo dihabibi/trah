@@ -20,7 +20,7 @@ const CLEAN = {
     ph: str(d.ph).startsWith('data:image/') ? d.ph : null, pu: ref(d.pu), at: Number.isFinite(d.at) ? d.at : 0,
     s: (Array.isArray(d.s) ? d.s : []).filter(x => x && Number.isInteger(x.y) && x.t && typeof x.t === 'string').map((x, i) => ({ ...x, id: String(x.id || 's' + i), x: str(x.x) })),
   }),
-  unions: (id, { gone, ...d }) => ({ ...d, id, a: ref(d.a), b: d.b === d.a ? null : ref(d.b), y: Number.isInteger(d.y) ? d.y : null }),
+  unions: (id, { gone, o, ...d }) => ({ ...d, ...(Array.isArray(o) ? { o: o.filter(x => typeof x === 'string') } : {}), id, a: ref(d.a), b: d.b === d.a ? null : ref(d.b), y: Number.isInteger(d.y) ? d.y : null }),
 };
 // Rujukan ke baris yang tidak ada (sudah dihapus, atau belum sampai) disisihkan ke `gone`: layar tidak menunjuk
 // ke orang kosong, rujukannya tidak ikut terhapus di server, dan tersambung lagi sendiri begitu barisnya datang.

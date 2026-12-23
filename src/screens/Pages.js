@@ -5,7 +5,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { IO, palettes, useC } from '../theme';
 import { Avatar, Btn, Expand, Field, originOf, Press, Rise, Seg, Swap, T, Toggle, to } from '../ui/kit';
 import { cfg, wait } from '../ui/cfg';
-import { history, shortName } from '../data/kin';
+import { history, nick, shortName } from '../data/kin';
 import { KATA, kataOf } from '../data/kata';
 import { Dot, STATUS } from './Account';
 
@@ -13,7 +13,7 @@ const pad = k => ({ paddingTop: k === 'port' ? 72 : k === 'desk' ? 112 : 18, pad
 const Wrap = ({ kind, w = 620, children }) => <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={pad(kind)}><View style={{ width: '100%', maxWidth: w, alignSelf: 'center' }}>{children}</View></ScrollView>;
 
 export function History({ st, kind, q, toneOf, onOpen }) {
-  const C = useC(), refs = useRef({}), all = history(st), l = q ? all.filter(e => (e.t + ' ' + e.x + ' ' + e.y + ' ' + e.who.map(i => st.people[i].n).join(' ')).toLowerCase().includes(q)) : all;
+  const C = useC(), refs = useRef({}), all = history(st), l = q ? all.filter(e => (e.t + ' ' + e.x + ' ' + e.y + ' ' + e.who.map(i => st.people[i].n + ' ' + nick(st.people[i])).join(' ')).toLowerCase().includes(q)) : all;
   return (
     <Wrap kind={kind}>
       <T d s={36} role="heading" style={{ marginBottom: 6 }}>Riwayat</T>
@@ -57,7 +57,7 @@ function Together({ st, net, local, onShare, onPage, onNew }) {
   );
 }
 export function More({ st, kind, pal, phone, sensor, onSense, opt, onPal, onBackup, onRestore, onWipe, net, local, onShare, onPage, onNew }) {
-  const C = useC(), [go, setGo] = useState(0), [sure, setSure] = useState(false), set = st.set, b = set.backup, note = { s: 14.5, c: C.grey };
+  const C = useC(), who = useRef(), [go, setGo] = useState(0), [sure, setSure] = useState(false), set = st.set, b = set.backup, note = { s: 14.5, c: C.grey };
   useEffect(() => { if (sure) { const t = setTimeout(() => setSure(false), 5000); return () => clearTimeout(t); } }, [sure]);
   const sebut = set.sebut || 'id', K = kataOf(set), pickKata = v => opt(v === 'sendiri' && !set.kata ? { sebut: v, kata: { ...K } } : { sebut: v }); // mulai dari sebutan yang sedang dipakai
   const layar = set.layar || 'auto', LAYAR = { auto: 'Ikut putaran HP: miring jadi layar lebar, tegak jadi tegak lagi.', tegak: 'Tetap tegak walau HP dimiringkan. Cocok kalau dipakai sambil tiduran.', lebar: 'Selalu layar lebar walau HP tegak.' };
@@ -65,7 +65,9 @@ export function More({ st, kind, pal, phone, sensor, onSense, opt, onPal, onBack
     <Wrap kind={kind} w={480}>
       <T d s={36} role="heading">Lainnya</T>
       {net.on && <Rise d={60}><Together st={st} net={net} local={local} onShare={onShare} onPage={onPage} onNew={onNew} /></Rise>}
-      <Rise d={80}><Head first={!net.on}>Cadangan</Head><T c={C.grey}>{net.tree ? 'Pohon ini sudah tersimpan online. Cadangan tetap berguna kalau suatu saat banyak yang salah ubah.' : 'Data hanya ada di perangkat ini. Simpan cadangan sesekali supaya aman, atau untuk memindahkannya ke HP atau laptop lain.'}</T></Rise>
+      {!!st.me && <Rise d={70} style={{ marginTop: net.on ? 26 : 14 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Avatar p={st.people[st.me]} tone={2} s={52} /><View style={{ flex: 1 }}><T w={6} numberOfLines={1}>{st.tamu ? 'Kamu belum dipilih' : st.people[st.me].n}</T><T s={14.5} c={C.grey}>{st.tamu ? `Pohonnya dilihat dari ${st.tamu}` : 'Ini kamu di pohon'}</T></View>
+        <Press ref={who} accessibilityLabel="Ganti siapa kamu di pohon ini" onPress={() => originOf(who, o => onPage('siapa', o))} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }} outer={{ marginRight: -12 }}><T w={6} s={15} c={C.acct}>{st.tamu ? 'Pilih' : 'Ganti'}</T></Press></View></Rise>}
+      <Rise d={80}><Head>Cadangan</Head><T c={C.grey}>{net.tree ? 'Pohon ini sudah tersimpan online. Cadangan tetap berguna kalau suatu saat banyak yang salah ubah.' : 'Data hanya ada di perangkat ini. Simpan cadangan sesekali supaya aman, atau untuk memindahkannya ke HP atau laptop lain.'}</T></Rise>
       <Rise d={140}><Ring n={Object.keys(st.people).length} go={go} /></Rise>
       <Rise d={200} style={{ gap: 10 }}><Btn t="Simpan cadangan" onPress={() => { setGo(x => x + 1); wait(700, onBackup); }} />{!net.tree && <Btn ghost t="Pulihkan dari cadangan" onPress={onRestore} />}<T s={14} c={C.grey} style={{ textAlign: 'center' }}>{b ? 'Terakhir disimpan ' + new Date(b).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + '.' : 'Belum pernah disimpan.'}</T></Rise>
       {phone && <Rise d={260}><Head>Layar</Head><Seg label="Arah layar" items={[['auto', 'Otomatis'], ['tegak', 'Selalu tegak'], ['lebar', 'Selalu lebar']]} value={layar} onChange={v => opt({ layar: v })} /><Swap k={layar} style={{ marginTop: 8, minHeight: 44 }}><T {...note}>{LAYAR[layar]}</T></Swap>

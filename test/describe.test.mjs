@@ -101,5 +101,9 @@ suite('rincian', () => {
     const f = (id, a, b, ph) => ({ ...C('edit', P('Hadi', { ...(a && { _: { ph: a } }), ...(ph && { ph }) }), P('Hadi', b && { _: { ph: b } })), id }), l = [f(3, 'b', 'c', 'foto b'), f(2, 'a', 'a'), f(1, null, 'a')], s2 = { ...st, people: { ...st.people, hadi: { ...st.people.hadi, ph: 'foto c' } } };
     assert.deepEqual([photoAfter(l[0], l, s2), photoAfter(l[2], l, s2), photoAfter(l[0], l, null)], ['foto c', 'foto b', null]);
   });
+  test('urutan anak', () => {
+    const c = U('edit', { a: 'hadi', b: 'les', y: 1990 }, { a: 'hadi', b: 'les', y: 1990, o: ['rian', 'hadi'] }), d = describe(c, st); assert.match(d.title, /mengatur urutan anak Hadi dan Lestari$/); assert.match(d.detail, /Rian, Hadi|Hadi/);
+    assert.deepEqual(rows(c, st).map(x => x.label), ['Urutan anak']);
+  });
   test('pernikahan', () => { assert.deepEqual(cut(rows(U('add', null, { a: 'hadi', b: 'les', y: 1990 }), st)), [['Pasangan', null, 'Hadi dan Lestari'], ['Tahun menikah', null, '1990']]); assert.deepEqual(cut(rows(U('edit', { a: 'hadi', b: 'les', y: 1990 }, { a: 'hadi', b: 'les', y: null }), st)), [['Tahun menikah', '1990', '']]); });
 });

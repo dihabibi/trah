@@ -6,7 +6,7 @@ import { IO, OUT, useC } from '../theme';
 import { nick } from '../data/kin';
 import { cfg, toLocal, wait } from './cfg';
 import { LeaveCtx, Press, Rise } from './motion';
-export { Beat, Depth, Flip, Fly, Grow, Hide, LeaveCtx, Page, Pop, Press, Reveal, Rise, Slide, Turn, Wiggle } from './motion';
+export { Beat, Depth, Flip, Flight, Fly, Grow, Hide, LeaveCtx, Page, Pop, Press, Ready, Reveal, Rise, Slide, Turn, Wiggle } from './motion';
 
 const web = Platform.OS === 'web';
 // 'clip' di web: isi tidak bisa ikut tergeser saat kolom isian difokuskan
@@ -26,7 +26,7 @@ export function T({ d, w, s: s0 = 16, c, cap, raw, style, ...p }) {
 
 /* ---------- Ikon ---------- */
 const P = {
-  back: ['M15 5l-7 7 7 7'], x: ['M6 6l12 12M18 6L6 18'], plus: ['M12 5v14M5 12h14'], check: ['M5 12.5l4.5 4.5L19 7.5'], down: ['M7 10l5 5 5-5'],
+  back: ['M15 5l-7 7 7 7'], x: ['M6 6l12 12M18 6L6 18'], plus: ['M12 5v14M5 12h14'], check: ['M5 12.5l4.5 4.5L19 7.5'], down: ['M7 10l5 5 5-5'], up: ['M7 14l5-5 5 5'], grip: ['M5 9.5h14M5 14.500h14'],
   search: ['M16 16l4.5 4.5'], full: ['M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'], fit: ['M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'], cam: ['M4 8h4l1.8-2.8h4.4L16 8h4v11H4z'], minus: ['M5 12h14'], turn: ['M4 13.5h16a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z', 'M7 10V9a5 5 0 0 1 5-5h4', 'M13.500 1.500L16 4l-2.500 2.500'], fitall: ['M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4'], me: ['M12 3v3M12 18v3M3 12h3M18 12h3'], edit: ['M4 20l1-4L16 5l3 3L8 19z'],
 };
 const DOT = { search: [11, 11, 6.5], cam: [12, 13, 3.3], fitall: [12, 12, 2.4], me: [12, 12, 5] };

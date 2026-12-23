@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform, Pressable, ScrollView, Share as Native, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useC } from '../theme';
-import { Avatar, Expand, Icon, IconBtn, Press, Rise, Seg, T, to } from '../ui/kit';
+import { Avatar, Expand, Icon, IconBtn, Press, Rise, Seg, T, to, Ready } from '../ui/kit';
 import { inviteText, ROLES } from '../cloud/share';
 import { Fail, Go, Gone, Link, nick, relText, useSure, Wait } from './ShareKit';
 
@@ -84,7 +84,7 @@ export default function Share({ api, st, tree, session, onBack, toast }) {
           {down ? <Fail t={err} onRetry={() => { setErr(''); load(); if (own) loadInv(); }} /> : own && wide ? <View style={{ flexDirection: 'row', gap: 44, alignItems: 'flex-start' }}><View style={{ flex: 1.08 }}>{inbox}{invite}</View><View style={{ flex: 1 }}>{access}</View></View> : <>{inbox}{invite}{own && <View style={{ height: 26 }} />}{access}</>}
         </View>
       </ScrollView>
-      <View style={{ position: 'absolute', left: 10, top: 10, backgroundColor: C.bg, borderRadius: 22 }}><IconBtn n="back" label="Kembali" onPress={() => onBack()} /></View>
+      <View style={{ position: 'absolute', left: 10, top: 10 }}><Ready n="back" style={{ backgroundColor: C.bg, borderRadius: 22 }}><IconBtn n="back" label="Kembali" onPress={() => onBack()} /></Ready></View>
     </View>
   );
 }

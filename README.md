@@ -17,9 +17,10 @@ Dibuat dengan React Native (Expo) dan React Native Web. Tanpa login, data tersim
 - `src/tree/`: perhitungan posisi pohon dan animasinya
 - `src/data/nick.js`, `gender.js`, `kata.js`: tebakan panggilan, tebakan jenis kelamin, dan sebutan keluarga
 - `src/ui/kit.js`: tombol, kolom isian, pilihan
+- `src/ui/Order.js`: daftar urutan kakak-adik yang bisa diseret
 - `src/ui/motion.web.js` (web) dan `motion.js` (HP): semua gerakan, bentuknya harus sama
 - `src/ui/frame.js`: arah layar, sensor kemiringan, layar lebar
-- `src/screens/`: Mulai, Detail, Form, Riwayat, Lainnya, Akun, Bagikan, Undangan, Catatan perubahan
+- `src/screens/`: Mulai, Detail, Form, Riwayat, Lainnya, Akun, Bagikan, Undangan, Catatan perubahan, Kamu yang mana
 - `src/store.js`: data yang sedang dibuka, satu tempat simpan per pohon
 - `src/cloud/`: login, sinkron, undangan, catatan perubahan. `online.js` menghubungkannya ke `App.js`, kontraknya di [docs/cloud.md](docs/cloud.md)
 - `supabase/migrations/`: tabel dan aturan izin, dijalankan berurutan

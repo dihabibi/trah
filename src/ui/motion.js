@@ -20,10 +20,22 @@ export function Slide({ axis = 'y', d = 0, ms = 820, style, children, ...p }) {
   const a = useAnimatedStyle(() => ({ transform: [axis === 'x' ? { translateX: far * (1 - v.value) } : { translateY: far * (1 - v.value) }] }), [axis, far]);
   return <Animated.View {...p} style={[style, a]}>{children}</Animated.View>;
 }
+export function Ready({ d = 600, n, style, children, ...p }) { // ikon tutup dan kembali: menunggu halamannya selesai terbuka
+  const leaving = useContext(LeaveCtx), v = useSharedValue(0), o = useSharedValue(0), spin = n === 'x'; useEffect(() => { if (leaving) o.value = go(1, 200, 0, 'in'); else { o.value = 0; v.value = go(1, 560, d); } }, [leaving]);
+  const a = useAnimatedStyle(() => ({ opacity: Math.min(1, v.value * 2.4) * (1 - o.value), transform: spin ? [{ rotate: `${-135 * (1 - v.value) + 90 * o.value}deg` }, { scale: (0.3 + 0.7 * v.value) * (1 - 0.6 * o.value) }] : [{ translateX: 16 * (1 - v.value) - 10 * o.value }, { scale: 0.6 + 0.4 * v.value }] }), [spin]);
+  return <Animated.View {...p} style={[style, a]}>{children}</Animated.View>;
+}
 export function Pop({ d = 0, ms = 1000, style, children, ...p }) {
   const leaving = useContext(LeaveCtx), v = useSharedValue(0); useEffect(() => { v.value = leaving ? go(0, 260, 0, 'in') : go(1, ms, d); }, [leaving]);
   const a = useAnimatedStyle(() => ({ opacity: v.value, transform: [{ scale: 0.4 + 0.6 * v.value }, { rotate: `${-8 * (1 - v.value)}deg` }] }));
   return <Animated.View {...p} style={[style, a]}>{children}</Animated.View>;
+}
+export function Flight({ from, to, size, ms, gone, children }) { // bulatan yang terbang melengkung, lihat motion.web.js
+  const h = size / 2, x = useSharedValue(from.x - h), y = useSharedValue(from.y - h), s = useSharedValue(from.s / size), o = useSharedValue(1), s0 = from.s / size;
+  useEffect(() => { if (!to) return; x.value = from.x - h; y.value = from.y - h; s.value = s0; x.value = go(to.x - h, ms, 0, 'io'); y.value = go(to.y - h, ms, 0, 'out'); s.value = withSequence(go(Math.max(s0, 1) * 1.18, ms * 0.4, 0, 'io'), go(1, ms * 0.6, 0, 'io')); }, [!!to]);
+  useEffect(() => { if (gone) { s.value = go(1.5, 320); o.value = go(0, 320); } }, [gone]);
+  const a = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ translateX: x.value }, { translateY: y.value }, { scale: s.value }] }));
+  return <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: h, boxShadow: '0 10px 26px rgba(20,30,70,0.28)' }, a]}>{children}</Animated.View>;
 }
 export function Reveal({ origin, off = { x: 0, y: 0 }, size, color, closing, slide, children, z }) {
   const o = origin || { x: off.x + size.w / 2, y: off.y + size.h, r: 0 }, x = o.x - off.x, y = o.y - off.y, R = Math.hypot(Math.max(x, size.w - x), Math.max(y, size.h - y)) + 6;

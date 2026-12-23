@@ -7,11 +7,11 @@ import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { DEFAULT_PALETTE, FONTS, palettes, ThemeCtx, useC } from './src/theme';
 import { StoreProvider, useStore } from './src/store';
-import { emptyState, newId, parseBackup, partners, rebase, rootOf, roots, nick, trahName, unitOf, units } from './src/data/kin';
+import { emptyState, newId, parseBackup, partners, rapi, rebase, rootOf, roots, nick, trahName, unitOf, units } from './src/data/kin';
 import { guessGender } from './src/data/gender';
 import { closeLayers, layerCount, openLayer } from './src/ui/back';
 import { readBackup, saveBackup } from './src/ui/backup';
-import { Beat, CLIP, Depth, Flip, Grow, Hide, Icon, IconBtn, LeaveCtx, originOf, Page, Press, Reveal, Rise, spring, Swap, T, Toast, to, Turn } from './src/ui/kit';
+import { Avatar, Beat, CLIP, Depth, Flight, Flip, Grow, Hide, Icon, IconBtn, LeaveCtx, originOf, Page, Press, Reveal, Rise, spring, Swap, T, Toast, to, Turn, Ready } from './src/ui/kit';
 import { cfg, SPEED, wait } from './src/ui/cfg';
 import { askSense, canSense, useFrame } from './src/ui/frame';
 import { layout } from './src/tree/layout';
@@ -25,9 +25,10 @@ import Changes from './src/screens/Changes';
 import Join from './src/screens/Join';
 import Opening from './src/screens/Opening';
 import Share from './src/screens/Share';
+import Who from './src/screens/Who';
 import { dropInvite, inviteCode, useOnline } from './src/cloud/online';
 
-const web = Platform.OS === 'web', TABS = [['tree', 'Pohon'], ['hist', 'Riwayat'], ['more', 'Lainnya']], PANEL = 390, INVITE = inviteCode();
+const web = Platform.OS === 'web', TABS = [['tree', 'Pohon'], ['hist', 'Riwayat'], ['more', 'Lainnya']], PANEL = 390, FLIGHT = 820, INVITE = inviteCode();
 
 export default function App() {
   const [fonts, err] = useFonts(FONTS), msg = useRef(null);
@@ -69,8 +70,8 @@ function Search({ on, set, q, setQ, max }) {
   return (
     <Animated.View style={[{ height: 46, borderRadius: 23, overflow: 'hidden' }, a]}>
       <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: 23, backgroundColor: C.surf, borderWidth: 1.6, borderColor: C.acc }, b]} />
-      {on && <TextInput ref={inp} value={q} onChangeText={setQ} placeholder="Cari nama" aria-label="Cari nama" placeholderTextColor={C.grey} autoCorrect={false} style={[{ position: 'absolute', left: 18, right: 46, top: 0, height: 46, fontFamily: 'Ins', fontSize: 17, color: C.ink }, web && { outlineStyle: 'none', outlineWidth: 0 }]} />}
-      <View style={{ position: 'absolute', right: 1, top: 1 }}><IconBtn n={on ? 'x' : 'search'} label={on ? 'Tutup pencarian' : 'Cari'} onPress={() => { set(!on); setQ(''); }} /></View>
+      {on && <TextInput ref={inp} value={q} onChangeText={setQ} placeholder="Cari nama atau panggilan" aria-label="Cari nama atau panggilan" placeholderTextColor={C.grey} autoCorrect={false} style={[{ position: 'absolute', left: 18, right: 46, top: 0, height: 46, fontFamily: 'Ins', fontSize: 17, color: C.ink }, web && { outlineStyle: 'none', outlineWidth: 0 }]} />}
+      <View style={{ position: 'absolute', right: 1, top: 1 }}>{on ? <Ready key="x" n="x" d={340}><IconBtn n="x" label="Tutup pencarian" onPress={() => { set(false); setQ(''); }} /></Ready> : <Grow key="s" d={120}><IconBtn n="search" label="Cari" onPress={() => { set(true); setQ(''); }} /></Grow>}</View>
     </Animated.View>
   );
 }
@@ -80,6 +81,7 @@ function Main({ pal, msg, F, off0 }) {
   const [tab, setTab] = useState('tree'), [visit, setVisit] = useState({}), [all, setAll] = useState(false), [search, setSearch] = useState(false), [q, setQ] = useState(''), [birth, setBirth] = useState(null), [starting, setStarting] = useState(!raw.me && !tree);
   const [dets, setDets] = useState([]), [form, setForm] = useState(null), [focus, setFocus] = useState({ id: null, n: 0 }), [fold, setFold] = useState(() => new Set()), [bare, setBare] = useState(false), [pulse, setPulse] = useState(null), [toast, setToast] = useState(null), [menu, setMenu] = useState(false), plus = useRef(), key = useRef(0);
   const [pgs, setPgs] = useState([]), [code, setCode] = useState(INVITE), [codeOut, setCodeOut] = useState(false), acts = useRef({});
+  const [fly, setFly] = useState(null), [coming, setComing] = useState(null), spots = useRef(null), hero = useRef(null); // bulatan yang sedang terbang setelah disimpan
   const say = useCallback(m => setToast(m.ask ? { t: m.t, act: { t: 'Lihat', f: () => acts.current.openPage('bagi') } } : m), []), net = useOnline(say), can = net.can, own = net.own;
   msg.current = setToast;
   // Belum ada "kamu" = pohonnya belum terisi. tamu: anggota yang belum ditunjuk di pohon, jadi pohonnya dilihat dari pemiliknya.
@@ -113,7 +115,7 @@ function Main({ pal, msg, F, off0 }) {
   const openForm = f => { if ((form && !form.closing) || !can) return; setToast(null); setMenu(false); setForm({ ...f, k: ++key.current }); openLayer(shutForm); };
   /* ---- halaman online: akun, bagikan, catatan ---- */
   const shutPage = useCallback(quick => { if (quick) return setPgs(l => l.slice(0, -1)); setPgs(l => { const i = l.map(p => !p.closing).lastIndexOf(true); return l.map((p, j) => (j === i ? { ...p, closing: true } : p)); }); wait(660, () => setPgs(l => l.filter(p => !p.closing))); }, []);
-  const openPage = (id, o) => { if (pgs.some(p => p.id === id && !p.closing)) return; setToast(null); setMenu(false); setPgs(l => [...l, { id, o, k: ++key.current }]); openLayer(shutPage); };
+  const openPage = (id, o, note) => { if (pgs.some(p => p.id === id && !p.closing)) return; if (!note) setToast(null); setMenu(false); setPgs(l => [...l, { id, o, note, k: ++key.current }]); openLayer(shutPage); };
   acts.current = { openPage };
   useEffect(() => { if (net.back) { net.seenBack(); if (!code) openPage('akun'); } }, [net.back]);
   // Pindah pohon: semua lapisan ditutup dan tampilan mulai dari awal
@@ -121,26 +123,46 @@ function Main({ pal, msg, F, off0 }) {
   const openTree = async t => { if (await net.openTree(t)) { fresh(); endInvite(); return true; } return false; };
   const endInvite = () => { if (!code) return; dropInvite(); setCodeOut(true); wait(660, () => { setCode(null); setCodeOut(false); }); };
   const shareNow = async o => { if (!net.session) return openPage('akun', o); if (!tree && !(await net.share())) return; openPage('bagi', o); };
+  // Pilih "ini kamu". Isi pohon tetap, hanya sudut pandangnya yang pindah.
+  const iAm = async (id, quiet) => {
+    const was = st.tamu ? null : st.me; if (id === was) return true; if (!st.people[id]) return false;
+    if (tree) { if (!(await net.isMe(id))) return false; } else update(s => (s.people[id] ? { ...s, me: id, view: null } : s));
+    if (!quiet) setToast({ t: `Sekarang pohonnya dilihat dari ${nick(st.people[id])}`, act: was ? { t: 'Urungkan', f: () => acts.current.iAm(was, true) } : null }); return true;
+  };
+  acts.current.iAm = iAm;
   const newTree = async () => { fresh(); await net.leaveTree(false); };
   useEffect(() => { setStarting(s => (tree ? false : st.me ? s : true)); }, [!!tree, !st.me]);
   // Tersambung online: hanya baris yang berubah yang ditulis, supaya isian saudara yang baru masuk tidak tertimpa salinan lama.
   const put = (to, base = st) => update(c => rebase(c, base, to));
-  const saved = (s, id, isNew) => {
+  // Setelah disimpan, bulatan orangnya terbang ke tempatnya. at: mencari tempat itu setelah pohonnya selesai ditata.
+  const launch = (where, id, p, o, at, done, fade) => {
+    const k = ++key.current, mine = f => setFly(c => (c && c.k === k ? f(c) : c)), end = () => { setComing(c => (c && c.id === id ? null : c)); done(); };
+    setFly({ k, p, from: { x: o.x - off0.x, y: o.y - off0.y, s: 2 * o.r }, to: null }); setComing({ id, where });
+    wait(70, () => at(to => {
+      if (!to) { mine(c => ({ ...c, to: c.from, gone: true })); end(); return void wait(330, () => mine(() => null)); }
+      mine(c => ({ ...c, to })); wait(FLIGHT, () => { end(); if (!fade) return mine(() => null); mine(c => ({ ...c, gone: true })); wait(330, () => mine(() => null)); });
+    }));
+  };
+  const saved = (s, id, isNew, o) => {
     const nU = units(s, rootOf(s)); if (!unitOf(nU, id)) s = { ...s, view: id }; // orangnya ada di trah lain, jadi pindah ke sana
-    put(s); if (isNew) setDets([]); closeLayers(isNew ? layerCount() : 1); if (!isNew) { setToast({ t: 'Perubahan disimpan' }); return; }
+    put(s); if (isNew) setDets([]); closeLayers(isNew ? layerCount() : 1); if (!isNew) { // dari halaman orangnya: bulatannya kembali ke foto di sana
+      const p = s.people[id], ok = () => setToast({ t: 'Perubahan disimpan' }); if (o) launch('orang', id, p, o, f => originOf(hero, q => f(q && { x: q.x - off0.x, y: q.y - off0.y, s: p.ph ? 2 * q.r : 110, tone: spouse(id) ? 'sp' : 0 })), ok, !p.ph); else ok(); return; }
     if (tab !== 'tree') go('tree'); const n2 = units(s, rootOf(s)), un = unitOf(n2, id); show(n2, un); if (un && !wide && !layout(s, n2, { box: lay.box, wide }).T[un].op) setAll(true);
-    wait(420, () => { look(un); setPulse(id); setToast({ t: `${nick(s.people[id])} masuk ke pohon keluarga` }); }); setTimeout(() => setPulse(p => (p === id ? null : p)), 3200);
+    const land = () => { setPulse(id); setToast({ t: `${nick(s.people[id])} masuk ke pohon keluarga` }); setTimeout(() => setPulse(p => (p === id ? null : p)), 3000); };
+    if (o) { look(un); launch('pohon', id, s.people[id], o, f => f(spots.current && spots.current(id)), land); } else wait(420, () => { look(un); land(); });
   };
   const removed = (s, n) => { const old = st; put(s); closeLayers(layerCount()); setToast({ t: `${n} dihapus dari pohon`, act: { t: 'Urungkan', f: () => put(old, s) } }); };
   const restore = async () => {
     try {
       const t = await readBackup(); if (t == null) return; const s = parseBackup(t); if (!s) return setToast({ t: 'File ini bukan cadangan Trah.' });
-      const old = st; s.set.pal = s.set.pal || old.set.pal; update(s); setStarting(false); if (tab !== 'tree') go('tree'); setToast({ t: `${Object.keys(s.people).length} orang dipulihkan`, act: old.me ? { t: 'Urungkan', f: () => update(old) } : null });
+      const old = st; s.set.pal = s.set.pal || old.set.pal; update(s); setStarting(false); if (tab !== 'tree') go('tree'); setToast({ t: `${Object.keys(s.people).length} orang dipulihkan`, act: old.me ? { t: 'Urungkan', f: () => { closeLayers(layerCount()); update(old); } } : null });
+      // Filenya bisa saja kiriman saudara, jadi tanyakan dulu siapa yang membuka
+      const l = Object.values(s.people), n = l.filter(p => !p.dead).length; if (n > 1) wait(520, () => acts.current.openPage('siapa', null, `File ini terakhir dipakai ${nick(s.people[s.me])}. Kalau itu bukan kamu, pilih namamu. Semua sebutan akan menyesuaikan.`));
     } catch { setToast({ t: 'File tidak bisa dibaca.' }); }
   };
   const backup = async () => { try { await saveBackup(st); update(s => ({ ...s, set: { ...s.set, backup: Date.now() } })); setToast({ t: 'File cadangan dibuat. Cek folder unduhan.' }); } catch { setToast({ t: 'Cadangan belum tersimpan. Coba lagi.' }); } };
   const wipe = () => { const old = st; closeLayers(layerCount()); update({ ...emptyState(), set: { ...emptyState().set, pal: st.set.pal } }); setBirth(null); setTab('tree'); setAll(false); setFold(new Set()); setStarting(true); setToast({ t: 'Semua data dihapus', act: { t: 'Urungkan', f: () => { update(old); setStarting(false); } } }); };
-  const begin = (name, o) => { const id = newId(); setBirth({ x: o.x - off0.x, y: o.y - off0.y }); update(s => ({ ...s, me: id, people: { [id]: { id, n: name.replace(/\s+/g, ' '), g: guessGender(name).yakin >= 0.6 ? guessGender(name).g : null, b: null, dead: false, d: null, pl: '', ph: null, pu: null, s: [], at: Date.now() } }, unions: {} })); setTimeout(() => setStarting(false), 60); if (web && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); };
+  const begin = (name, o) => { const id = newId(); setBirth({ x: o.x - off0.x, y: o.y - off0.y }); update(s => ({ ...s, me: id, people: { [id]: { id, n: rapi(name), g: guessGender(name).yakin >= 0.6 ? guessGender(name).g : null, b: null, dead: false, d: null, pl: '', ph: null, pu: null, s: [], at: Date.now() } }, unions: {} })); setTimeout(() => setStarting(false), 60); if (web && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); };
   const opt = d => update(s => ({ ...s, set: { ...s.set, ...d } }));
   const sense = async on => { if (!on) return opt({ sensor: false }); if (!canSense()) return setToast({ t: 'Perangkat ini tidak punya sensor kemiringan.' }); if (await askSense()) opt({ sensor: true, layar: 'auto' }); else setToast({ t: 'Izin sensornya ditolak. Bisa dinyalakan lagi di pengaturan browser.' }); };
   const setPal = k => { if (web) { const e = document.documentElement; e.classList.add('th'); setTimeout(() => e.classList.remove('th'), 800); } update(s => ({ ...s, set: { ...s.set, pal: k } })); };
@@ -160,11 +182,11 @@ function Main({ pal, msg, F, off0 }) {
       <Hide off={bare && tab === 'tree'} y={-80} style={[StyleSheet.absoluteFill, { zIndex: 6 }]}>
         {kind !== 'land' && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: kind === 'desk' ? 84 : 62, backgroundColor: C.bg }} />}
         <View pointerEvents="box-none" style={{ position: 'absolute', left: kind === 'desk' ? 40 : 24, top: kind === 'desk' ? 20 : 10, height: 46, flexDirection: 'row', alignItems: 'center', gap: 26, maxWidth: small ? W - 150 : undefined }}>
-          <Rise d={late(900)} y={-40}><Pressable role="button" disabled={rs.length < 2 || tab !== 'tree'} accessibilityLabel={rs.length > 1 ? `${title}, ganti trah` : title} onPress={() => setMenu(m => !m)} style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, opacity: search && small ? 0 : 1 }}>{logo}{rs.length > 1 && tab === 'tree' && <Turn deg={menu ? 180 : 0}><Icon n="down" /></Turn>}</Pressable></Rise>
+          <Rise d={late(900)} y={-40}><Hide off={!!(search && small)} x={-20}><Pressable role="button" disabled={rs.length < 2 || tab !== 'tree'} accessibilityLabel={rs.length > 1 ? `${title}, ganti trah` : title} onPress={() => setMenu(m => !m)} style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44 }}>{logo}{rs.length > 1 && tab === 'tree' && <Turn deg={menu ? 180 : 0}><Icon n="down" /></Turn>}</Pressable></Hide></Rise>
           {kind === 'desk' && <Rise d={late(1000)} y={-40}>{nav}</Rise>}
         </View>
         <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', top: kind === 'desk' ? 20 : 10, height: 48, flexDirection: 'row', alignItems: 'center', gap: kind === 'desk' ? 12 : 0 }, sTop]}>
-          <Rise d={late(950)} y={-40} style={{ flexDirection: 'row' }}>{small && tab === 'tree' && !search && U.order.length > 1 && <Flip k={all}><IconBtn n={all ? 'fit' : 'full'} label={all ? 'Tampilkan garis langsung' : 'Tampilkan seluruh pohon'} onPress={() => setAll(a => !a)} /></Flip>}{tab !== 'more' && <Search on={search} set={setSearch} q={q} setQ={setQ} max={small ? W - 24 : 300} />}</Rise>
+          <Rise d={late(950)} y={-40} style={{ flexDirection: 'row' }}>{small && tab === 'tree' && !search && U.order.length > 1 && <Ready n="full" d={320}><Flip k={all}><IconBtn n={all ? 'fit' : 'full'} label={all ? 'Tampilkan garis langsung' : 'Tampilkan seluruh pohon'} onPress={() => setAll(a => !a)} /></Flip></Ready>}{tab !== 'more' && <Search on={search} set={setSearch} q={q} setQ={setQ} max={small ? W - 24 : 300} />}</Rise>
           {kind === 'desk' && can && <Rise d={late(1050)} y={-40}>{plusBtn}</Rise>}
         </Animated.View>
       </Hide>
@@ -180,22 +202,24 @@ function Main({ pal, msg, F, off0 }) {
   return (
     <View style={{ flex: 1, overflow: CLIP, backgroundColor: starting && !st.me ? C.deep : C.bg }}>
       {st.me && lay && <Depth on={away || (!!form && !form.closing) || pgs.some(p => !p.closing)} style={StyleSheet.absoluteFill} aria-hidden={away || !!form || pgs.length > 0 || !!code}>
-        <Page on={tab === 'tree'} side={side('tree')} vertical={vert}><Tree key={tree ? tree.id : 'sini'} st={st} U={U} lay={lay} birth={birth} focus={focus.id} focusN={focus.n} pulse={pulse} fold={fold} tools={tools} dimmed={qq && tab === 'tree' ? u => !hit(u.id) && !u.sp.some(hit) : null} onFold={id => setFold(f => { const n = new Set(f); if (!n.delete(id)) n.add(id); return n; })} onBlank={() => { if (search) return setSearch(false); if (U.order.length < 2) return; setBare(b => !b); if (!bare && !told.current) { told.current = true; setToast({ t: 'Menu disembunyikan. Ketuk area kosong lagi untuk menampilkannya.' }); } }} onTurn={F.phone ? turn : null} onOpen={openDet} onAdd={can ? (k, o) => openForm({ id: st.me, kind: k, o }) : null} /></Page>
+        <Page on={tab === 'tree'} side={side('tree')} vertical={vert}><Tree key={tree ? tree.id : 'sini'} coming={coming && coming.where === 'pohon' ? coming.id : null} spots={spots} st={st} U={U} lay={lay} birth={birth} focus={focus.id} focusN={focus.n} pulse={pulse} fold={fold} tools={tools} dimmed={qq && tab === 'tree' ? u => !hit(u.id) && !u.sp.some(hit) : null} onFold={id => setFold(f => { const n = new Set(f); if (!n.delete(id)) n.add(id); return n; })} onBlank={() => { if (search) return setSearch(false); if (U.order.length < 2) return; setBare(b => !b); if (!bare && !told.current) { told.current = true; setToast({ t: 'Menu disembunyikan. Ketuk area kosong lagi untuk menampilkannya.' }); } }} onTurn={F.phone ? turn : null} onOpen={openDet} onAdd={can ? (k, o) => openForm({ id: st.me, kind: k, o }) : null} /></Page>
         <Page on={tab === 'hist'} side={side('hist')} vertical={vert}><History key={'h' + (visit.hist || 0)} st={st} kind={kind} q={tab === 'hist' ? qq.toLowerCase() : ''} toneOf={toneOf} onOpen={openDet} /></Page>
         <Page on={tab === 'more'} side={side('more')} vertical={vert}><More key={'m' + (visit.more || 0)} st={st} kind={kind} pal={pal} phone={F.phone} sensor={canSense()} onSense={sense} opt={opt} onPal={setPal} onBackup={backup} onRestore={restore} onWipe={wipe} net={net} local={local} onShare={shareNow} onPage={openPage} onNew={newTree} /></Page>
         {chrome}
       </Depth>}
       {dets.length > 0 && st.me && <View pointerEvents="box-none" style={[panelBox, { zIndex: 20, overflow: CLIP }]}>{dets.filter(d => st.people[d.id]).map(d => (
-        <Reveal key={d.k} origin={d.o} off={off} size={dsz} color={spouse(d.id) ? C.sp : C.deep} closing={d.closing} slide={kind === 'desk'}><Detail st={st} ro={!can} onMe={st.tamu && !st.people[d.id].dead ? () => net.isMe(d.id).then(ok => ok && setToast({ t: 'Sekarang pohonnya dilihat dari kamu' })) : null} id={d.id} origin={d.o} kind={kind} spouse={spouse(d.id)} update={update} toast={setToast} onBack={() => closeLayers(1)} onOpen={openDet} onEdit={o => openForm({ id: d.id, edit: true, o })} onAdd={o => openForm({ id: d.id, o, from: C.btn })} onTrah={r => { closeLayers(1); if (tab !== 'tree') go('tree'); wait(kind === 'desk' ? 100 : 560, () => view(r)); }} /></Reveal>))}</View>}
+        <Reveal key={d.k} origin={d.o} off={off} size={dsz} color={spouse(d.id) ? C.sp : C.deep} closing={d.closing} slide={kind === 'desk'}><Detail st={st} spot={d === det ? hero : null} hide={!!coming && coming.where === 'orang' && coming.id === d.id} ro={!can} onMe={(st.tamu || d.id !== st.me) && !st.people[d.id].dead ? () => iAm(d.id) : null} id={d.id} origin={d.o} kind={kind} spouse={spouse(d.id)} update={update} toast={setToast} onBack={() => closeLayers(1)} onOpen={openDet} onEdit={o => openForm({ id: d.id, edit: true, o })} onAdd={o => openForm({ id: d.id, o, from: C.btn })} onTrah={r => { closeLayers(1); if (tab !== 'tree') go('tree'); wait(kind === 'desk' ? 100 : 560, () => view(r)); }} /></Reveal>))}</View>}
       {form && st.people[form.id] && <View style={[StyleSheet.absoluteFill, { zIndex: 30 }]} pointerEvents={form.closing ? 'none' : 'auto'}><Reveal key={form.k} origin={form.o} off={off0} size={{ w: W, h: H }} color={C.bg} from={form.from} closing={form.closing}><PersonForm st={st} own={own} id={form.id} edit={form.edit} kind0={form.kind} toast={setToast} onBack={() => closeLayers(1)} onSaved={saved} onDeleted={removed} /></Reveal></View>}
       {starting && !tree && (!code || codeOut) && <Start size={{ w: W, h: H }} kind={kind} onDone={begin} onRestore={restore} onOnline={net.on ? o => openPage('akun', o) : null} />}
       {tree && !st.me && <Opening name={tree.name} status={net.status} onRetry={net.refresh} onBack={newTree} />}
       {pgs.map(p => <View key={p.k} style={[StyleSheet.absoluteFill, { zIndex: 60 }]} pointerEvents={p.closing ? 'none' : 'auto'}><Reveal origin={p.o} off={off0} size={{ w: W, h: H }} color={C.bg} closing={p.closing}>
-        {p.id === 'akun' ? <Account api={{ ...net.api, signIn: net.signIn }} st={st} session={net.session} tree={tree} status={net.status} trees={net.trees} busy={net.busy} onShare={() => shareNow()} onOpenTree={openTree} onSignOut={async () => { fresh(); await net.signOut(); setToast({ t: 'Kamu sudah keluar. Pohon online bisa dibuka lagi setelah masuk.' }); }} onBack={() => closeLayers(1)} toast={setToast} />
+        {p.id === 'siapa' ? st.me && <Who st={st} note={p.note} onBack={() => closeLayers(1)} onPick={async id => { const ok = await iAm(id); if (ok) { closeLayers(1); if (tab !== 'tree') go('tree'); } return ok; }} />
+          : p.id === 'akun' ? <Account api={{ ...net.api, signIn: net.signIn }} st={st} session={net.session} tree={tree} status={net.status} trees={net.trees} busy={net.busy} onShare={() => shareNow()} onOpenTree={openTree} onSignOut={async () => { fresh(); await net.signOut(); setToast({ t: 'Kamu sudah keluar. Pohon online bisa dibuka lagi setelah masuk.' }); }} onBack={() => closeLayers(1)} toast={setToast} />
           : !tree ? null : p.id === 'bagi' ? <Share api={net.api} st={st} tree={tree} session={net.session} onBack={async r => { net.recount(); if (r && r.left) { fresh(); await net.leaveTree(true); net.reload(); } else closeLayers(1); }} toast={setToast} />
           : <Changes api={{ ...net.api, undo: async id => { const r = await net.api.undo(id); net.refresh(); return r; } }} st={st} tree={tree} session={net.session} onBack={() => closeLayers(1)} toast={setToast} />}
       </Reveal></View>)}
       {code && <View style={[StyleSheet.absoluteFill, { zIndex: 70 }]} pointerEvents={codeOut ? 'none' : 'auto'}><Reveal off={off0} size={{ w: W, h: H }} color={C.deep} closing={codeOut}><Join api={net.api} code={code} session={net.session} onBack={endInvite} onOpenTree={openTree} toast={setToast} /></Reveal></View>}
+      {fly && <View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill, { zIndex: 45 }]}><Flight key={fly.k} from={fly.from} to={fly.to} gone={fly.gone} ms={FLIGHT} size={fly.to ? fly.to.s : 54}><Avatar p={fly.p} tone={0} s={fly.to ? fly.to.s : 54} />{fly.to && !fly.p.ph && <Grow from={1} d={120} style={{ position: 'absolute' }}><Avatar p={fly.p} tone={fly.to.tone} s={fly.to.s} /></Grow>}</Flight></View>}
       <Toast msg={toast} bottom={kind === 'port' ? 94 : 22} />
     </View>
   );

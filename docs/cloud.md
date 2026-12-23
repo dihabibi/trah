@@ -10,13 +10,13 @@ Dokumen ini jadi pegangan bersama untuk tahap 2 (login dan sinkron), tahap 3 (un
 - Semua teks yang dilihat pengguna: Bahasa Indonesia santai, jelas, tanpa istilah teknis.
 
 ## Bentuk data di aplikasi (`src/data/kin.js`)
-`people[id] = { id, n, g, b:{y,m,d}|null, dead, d, pl, ph, pu, s:[{id,y,t,x}], at }`, `unions[id] = { id, a, b, y }`, `me` = id orang yang jadi "kamu" (beda untuk tiap pengguna), `set` dan `view` hanya lokal. `ph` = foto data URL JPEG 320px (sekitar 25 KB), disimpan di baris orangnya, tanpa Storage.
+`people[id] = { id, n, g, b:{y,m,d}|null, dead, d, pl, ph, pu, s:[{id,y,t,x}], at }`, `unions[id] = { id, a, b, y, o }` (`o` = urutan anak yang sudah dipastikan, tertua dulu, boleh tidak ada), `me` = id orang yang jadi "kamu" (beda untuk tiap pengguna), `set` dan `view` hanya lokal. `ph` = foto data URL JPEG 320px (sekitar 25 KB), disimpan di baris orangnya, tanpa Storage.
 
 ## Tabel (schema public)
 - `trees(id uuid pk default gen_random_uuid(), name text not null, owner uuid not null references auth.users, created_at timestamptz default now())`
 - `members(tree_id uuid references trees on delete cascade, user_id uuid references auth.users, role text check (role in ('owner','edit','view')), person_id text, name text, created_at timestamptz default now(), primary key(tree_id,user_id))`
 - `people(tree_id uuid references trees on delete cascade, id text, data jsonb not null, deleted boolean not null default false, updated_at timestamptz not null default now(), updated_by uuid, primary key(tree_id,id))`; `data` = objek orang tanpa `id`
-- `unions(...)` bentuknya sama persis dengan `people`; `data` = `{a,b,y}`
+- `unions(...)` bentuknya sama persis dengan `people`; `data` = `{a,b,y,o}`
 - `invites(code text pk, tree_id uuid references trees on delete cascade, created_by uuid, created_at timestamptz default now(), revoked boolean not null default false)`
 - `requests(id uuid pk default gen_random_uuid(), tree_id uuid references trees on delete cascade, user_id uuid, name text, person_id text, role text check (role in ('edit','view')), status text not null default 'pending' check (status in ('pending','accepted','rejected')), created_at timestamptz default now(), decided_at timestamptz, unique(tree_id,user_id))`
 - `changes(id bigint generated always as identity pk, tree_id uuid references trees on delete cascade, at timestamptz default now(), by uuid, by_name text, kind text check (kind in ('person','union')), ref text, op text check (op in ('add','edit','delete','restore')), before jsonb, after jsonb, undone boolean not null default false)`

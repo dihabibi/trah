@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Image, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withRepeat } from 'react-native-reanimated';
 import { IO, useC } from '../theme';
-import { Avatar, Btn, Expand, Icon, IconBtn, Press, Rise, T, to } from '../ui/kit';
+import { Avatar, Btn, Expand, Icon, IconBtn, Press, Rise, T, to, Ready } from '../ui/kit';
 import { shortName } from '../data/kin';
 import { describe, photoAfter, rows, undoOf } from '../cloud/history';
 
@@ -80,7 +80,7 @@ export default function Changes({ api, st, tree, session, onBack, toast }) {
         ListHeaderComponent={head} ListFooterComponent={foot} style={{ flex: 1 }} renderItem={({ item: x, index }) => <In id={x.key} seen={seen} d={x.c || index ? 260 + Math.min(index, 10) * 45 : 260} style={lim}>{x.day ? <T d s={25} role="heading" style={{ marginTop: index ? 30 : 26, marginBottom: 4 }}>{x.day}</T>
           : <Row x={x} st={st} p={by(x.c)} name={first(by(x.c))} open={!!open[x.c.id]} busy={busy === x.c.id} list={list} z={z} why={why} onPress={() => setOpen(o => ({ ...o, [x.c.id]: !o[x.c.id] }))} onUndo={() => undo(x.c)} peek={peek} />}</In>} />}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: bar, backgroundColor: C.bg, borderBottomWidth: 1, borderColor: C.line }, sBar]} />
-      <View pointerEvents="box-none" style={{ position: 'absolute', left: 10, right: 24, top: (bar - 44) / 2, height: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}><IconBtn n="back" label="Kembali" onPress={onBack} /><Animated.View pointerEvents="none" aria-hidden style={[{ flexShrink: 1 }, sName]}><T d s={21} numberOfLines={1}>Catatan perubahan</T></Animated.View></View>
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: 10, right: 24, top: (bar - 44) / 2, height: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}><Ready n="back"><IconBtn n="back" label="Kembali" onPress={onBack} /></Ready><Animated.View pointerEvents="none" aria-hidden style={[{ flexShrink: 1 }, sName]}><T d s={21} numberOfLines={1}>Catatan perubahan</T></Animated.View></View>
     </View>
   );
 }

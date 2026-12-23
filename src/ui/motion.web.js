@@ -41,6 +41,12 @@ export function Slide({ axis = 'y', d = 0, ms = 820, style, children, ...p }) {
   useLayoutEffect(() => { if (leaving) play(r.current, [{ transform: far }], 400, { d: 70, e: 'io', keep: true }); else play(r.current, [{ transform: far }, { transform: 'none' }], ms, { d, e: 'firm' }); }, [leaving]);
   return <View {...p} ref={r} style={style}>{children}</View>;
 }
+// Ikon tutup dan kembali: baru muncul setelah halamannya selesai terbuka. x memutar, back meluncur.
+export function Ready({ d = 600, n, style, children, ...p }) {
+  const r = useRef(null), leaving = useContext(LeaveCtx), hid = n === 'x' ? 'rotate(-135deg) scale(.3)' : 'translateX(16px) scale(.6)';
+  useLayoutEffect(() => { if (leaving) play(r.current, [{ opacity: 0, transform: n === 'x' ? 'rotate(90deg) scale(.4)' : 'translateX(-10px)' }], 200, { e: 'in', keep: true }); else play(r.current, [{ opacity: 0, transform: hid }, { opacity: 1, offset: 0.35 }, { opacity: 1, transform: 'none' }], 620, { d, e: 'soft' }); }, [leaving]);
+  return <View {...p} ref={r} style={style}>{children}</View>;
+}
 export function Pop({ d = 0, ms = 1000, style, children, ...p }) {
   const r = useRef(null), leaving = useContext(LeaveCtx);
   useLayoutEffect(() => { if (leaving) play(r.current, [{ opacity: 0, transform: 'scale(.8)' }], 260, { e: 'in', keep: true }); else play(r.current, [{ opacity: 0, transform: 'scale(.4) rotate(-8deg)' }, { opacity: 1, transform: 'none' }], ms, { d }); }, [leaving]);
@@ -91,6 +97,17 @@ export function Fly({ origin, off = { x: 0, y: 0 }, k, o = 1, style, children, .
     if (leaving) play(el, [z, { ...a, offset: 0.8 }, a], 560, { d: 70, e: 'io', keep: true }); else play(el, [a, z], 640, { e: 'io' });
   }, [leaving]);
   return <View {...p} ref={r} style={[style, { opacity: o }]}>{children}</View>;
+}
+// Bulatan yang terbang melengkung dari satu tempat ke tempat lain: naiknya duluan, ke sampingnya menyusul. size: ukuran saat mendarat.
+export function Flight({ from, to, size, ms, gone, children }) {
+  const a = useRef(null), b = useRef(null), c = useRef(null), h = size / 2, X = v => `translateX(${v - h}px)`, Y = v => `translateY(${v - h}px)`, s0 = from.s / size;
+  useLayoutEffect(() => {
+    if (!to) return; const o = { e: 'io', keep: true };
+    play(a.current, [{ transform: X(from.x) }, { transform: X(to.x) }], ms, o); play(b.current, [{ transform: Y(from.y) }, { transform: Y(to.y) }], ms, { e: 'out', keep: true });
+    play(c.current, [{ transform: `scale(${s0})` }, { transform: `scale(${Math.max(s0, 1) * 1.18})`, offset: 0.4 }, { transform: 'scale(1)' }], ms, o);
+  }, [!!to]);
+  useLayoutEffect(() => { if (gone) play(c.current, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.5)' }], 320, { keep: true }); }, [gone]);
+  return <View ref={a} style={{ position: 'absolute', left: 0, top: 0, transform: [{ translateX: from.x - h }] }}><View ref={b} style={{ transform: [{ translateY: from.y - h }] }}><View ref={c} style={{ width: size, height: size, borderRadius: h, transform: [{ scale: s0 }], boxShadow: '0 10px 26px rgba(20,30,70,0.28)' }}>{children}</View></View></View>;
 }
 // Layar di belakang mundur sedikit saat ada halaman terbuka di atasnya.
 export function Depth({ on, style, children, ...p }) {

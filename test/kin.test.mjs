@@ -29,3 +29,26 @@ const b=K.parseBackup(JSON.stringify({app:'trah',data:s}));console.log('cadangan
   const { c, ...sisa } = lama.people, hapus = { ...lama, people: sisa }; h = K.rebase({ ...kini, people: { ...kini.people, c } }, lama, hapus); cek('c terhapus, d tetap', !h.people.c && h.people.d);
   h = K.rebase(h, hapus, lama); cek('urungkan mengembalikan c saja', h.people.c && h.people.d && h.people.b.pl === 'Solo'); console.log('gabung perubahan: ok');
 }
+// Kakak dan adik tanpa tahun lahir, nama huruf kecil, dan urutan yang diatur sendiri
+{
+  let gagal = 0; const cek = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) { gagal++; console.log('GAGAL', n, JSON.stringify(a), 'seharusnya', JSON.stringify(b)); } };
+  const P = (n, x = {}) => ({ n, g: 'L', ...x }), th = y => ({ b: { y, m: null, d: null } });
+  let s = { ...K.emptyState(), me: 'a', people: { a: { id: 'a', n: 'Ari', k: '', g: 'L', b: null, dead: false, d: null, pl: '', ph: null, pu: null, s: [], at: 5 } } }, x, y, z, bp;
+  [s, bp] = K.addPerson(s, 'a', 'Orang tua', P('Bapak'));
+  [s, x] = K.addPerson(s, 'a', 'Saudara', P('Fajar', { at: 1 })); [s, y] = K.addPerson(s, 'a', 'Saudara', P('Fira', { g: 'P', at: 9 }));
+  const pu = s.people.a.pu, urut = q => K.kidsOf(q, pu).map(p => p.n).join(' ');
+  cek('belum diatur', [K.rel(s, x), K.rel(s, y)], ['Saudara', 'Saudara']);
+  let t = K.place(s, pu, y, 'a', true); cek('Fira kakak, Fajar belum jelas', [K.rel(t, y), K.rel(t, x)], ['Kakak', 'Saudara']);
+  t = K.place(t, pu, x, 'a', false); cek('Fajar adik', [K.rel(t, y), K.rel(t, x), urut(t)], ['Kakak', 'Adik', 'Fira Ari Fajar']); cek('dilihat dari Fira', [K.relTo(t, y, 'a'), K.relTo(t, y, x)], ['Adik', 'Adik']);
+  cek('sudah benar tidak mengubah apa-apa', K.place(t, pu, x, 'a', false) === t, true);
+  cek('seret', [urut(K.setOrder(s, pu, ['a', y, x])), K.rel(K.setOrder(s, pu, ['a', y, x]), y)], ['Ari Fira Fajar', 'Adik']);
+  let u = K.patchPerson(K.patchPerson(t, 'a', th(1990)), y, th(1995)); cek('tahun lahir menang', [K.rel(u, y), urut(u)], ['Adik', 'Ari Fira Fajar']);
+  [u, z] = K.addPerson(K.patchPerson(t, 'a', th(1990)), 'a', 'Saudara', P('Gani', th(1980))); cek('yang bertahun disisipkan, yang lain tidak terbalik', urut(u), 'Fira Gani Ari Fajar');
+  [u, z] = K.addPerson(t, 'a', 'Saudara', P('Gani'), { older: true }); cek('tambah kakak', [K.rel(u, z), urut(u)], ['Kakak', 'Fira Gani Ari Fajar']);
+  [u, z] = K.addPerson(t, bp, 'Anak', P('Gani'), { older: false }); cek('anak paling muda', [K.rel(u, z), urut(u)], ['Adik', 'Fira Ari Fajar Gani']);
+  const [v, id] = K.addPerson(t, 'a', 'Anak', P('Naya', { g: 'P' })); cek('keponakan ke pakde', K.rel({ ...v, me: id }, y), 'Bibi'); cek('bude dan bulik ikut urutan', [K.rel({ ...v, me: id, set: { ...v.set, sebut: 'jawa' } }, y), K.rel({ ...v, me: id, set: { ...v.set, sebut: 'jawa' } }, x)], ['Bude', 'Paklik']);
+  const c = K.parseBackup(JSON.stringify({ app: 'trah', data: t })); cek('cadangan membawa urutan', urut(c), 'Fira Ari Fajar');
+  const h = K.removePerson(t, x); cek('hapus lalu tetap berurutan', urut(h), 'Fira Ari');
+  cek('huruf besar', ['iqbal', 'siti nur ain', 'umar bin ahmad', 'McDonald putra', 'al-ghifari', 'budi s.pd', "ma'ruf amin", '  dua   spasi ', 'DANI'].map(K.rapi), ['Iqbal', 'Siti Nur Ain', 'Umar bin Ahmad', 'McDonald Putra', 'Al-Ghifari', 'Budi S.Pd', "Ma'ruf Amin", 'Dua Spasi', 'DANI']);
+  if (gagal) process.exit(1); console.log('urutan dan huruf besar: ok');
+}

@@ -2,7 +2,7 @@
 // tree = null untuk pohon di perangkat, atau { id, name, role, person_id, ownerName, ownerPerson } untuk pohon online.
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { emptyState } from './data/kin';
+import { emptyState, rapi } from './data/kin';
 import { cloudReady } from './cloud/config';
 
 const KEY = 'trah:v1', SLOT = 'trah:slot', of = id => 'trah:pohon:' + id, syncOf = id => 'trah:sync:' + id;
@@ -11,7 +11,9 @@ export const useStore = () => useContext(Ctx);
 
 const json = async k => { try { return JSON.parse(await AsyncStorage.getItem(k)); } catch { return null; } };
 const fill = j => { const e = emptyState(); return j && j.people ? { ...e, ...j, unions: j.unions || {}, set: { ...e.set, ...j.set } } : e; };
-const local = async () => { const j = await json(KEY); return j && j.people && j.people[j.me] ? fill(j) : null; };
+const local = async () => { const j = await json(KEY); return j && j.people && j.people[j.me] ? tidy(fill(j)) : null; };
+// Nama yang terlanjur diketik huruf kecil semua dirapikan sekali waktu dibuka.
+const tidy = s => { const people = {}; for (const id in s.people) { const p = s.people[id], n = rapi(p.n) || p.n, k = p.k && rapi(p.k), pl = p.pl && rapi(p.pl); people[id] = n === p.n && k === p.k && pl === p.pl ? p : { ...p, n, k, pl }; } return { ...s, people }; };
 // Salinan yang belum ada isinya tetap menunjuk "kamu", datanya menyusul dari tarikan pertama.
 const online = async tree => { const s = fill(await json(of(tree.id))); return Object.keys(s.people).length ? s : { ...s, me: tree.person_id || tree.ownerPerson }; };
 

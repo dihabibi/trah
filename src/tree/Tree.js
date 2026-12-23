@@ -4,9 +4,9 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { OUT, useC } from '../theme';
-import { Avatar, CLIP, Flip, Grow, Hide, Icon, IconBtn, later, originOf, Press, Rise, T, to, Wiggle } from '../ui/kit';
+import { Avatar, CLIP, Flip, Grow, Hide, Icon, IconBtn, later, originOf, Press, Rise, T, to, Wiggle, Expand } from '../ui/kit';
 import { cfg, toLocal, wait } from '../ui/cfg';
-import { rel, nick } from '../data/kin';
+import { rel, nick, unitOf } from '../data/kin';
 import { clampPan, fitZoom, pairW } from './layout';
 
 // Di web dunia pohonnya tidak perlu bidang besar; di HP sentuhan hanya diterima di dalam bidangnya.
@@ -52,28 +52,29 @@ function Pulse({ s }) {
   return <><Animated.View pointerEvents="none" style={[st, a]} /><Animated.View pointerEvents="none" style={[st, b]} /></>;
 }
 
-const Unit = memo(function Unit({ u, o, st, g, t, z, kmax, dim, pulse, tone, knob, onTap, onFold }) {
+const Unit = memo(function Unit({ u, o, st, g, t, z, kmax, dim, hide, pulse, tone, knob, onTap, onFold }) {
   const C = useC(), refs = useRef({}), d = useSharedValue(1), n = u.sp.length, po = Math.max(0, -(o.tx + o.s / 2)), W = Math.max(o.p + po, o.w + Math.max(0, o.tx + o.s / 2)) + (knob ? 44 : 0), H = o.s + 8 + o.th + 4;
   useEffect(() => { d.value = to(dim ? 0.16 : 1, 350); }, [dim]);
+  const nw = hide === u.id, nm = useSharedValue(nw ? 0 : 1); useEffect(() => { nm.value = nw ? 0 : to(1, 420); }, [nw]); const nmst = useAnimatedStyle(() => ({ opacity: nm.value })); // orang yang bulatannya masih terbang ke sini
   const wrap = useAnimatedStyle(() => { const v = at(g.value, u.id, t.value) || [o.x, o.y, o.s, o.f, 0]; return { opacity: v[4] * d.value, transform: [{ translateX: O + v[0] - o.s / 2 - po }, { translateY: O + v[1] - o.s / 2 }] }; }, [o, po]);
   const ava = useAnimatedStyle(() => { const v = at(g.value, u.id, t.value); return { transform: [{ scale: v ? v[2] / o.s : 1 }] }; }, [o]);
   const txt = useAnimatedStyle(() => { const v = at(g.value, u.id, t.value); if (!v) return {}; const k = nameK(z.value, kmax), f = v[3] / o.f; return { transform: [{ translateX: v[5] - o.tx - o.al * o.w * f * (k - 1) / 2 }, { translateY: v[6] - o.ty }, { scale: f * k }] }; }, [o, kmax]);
   const sub = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (z.value - 0.52) / 0.16)) }));
   const btn = (id, i) => (
     <Press key={id} ref={r => { refs.current[id] = r; }} scale={0.9} accessibilityLabel={`${nick(st.people[id])}, ${rel(st, id)}`} onPress={() => originOf(refs.current[id], q => onTap(id, q))} outer={{ position: 'absolute', left: o.s * 0.84 * i, top: 0, zIndex: 9 - i }}>
-      <Avatar p={st.people[id]} tone={i ? 'sp' : tone} s={o.s} gap={3} me={id === st.me} />{pulse === id && <Pulse s={o.s} />}
+      <Avatar p={st.people[id]} tone={i ? 'sp' : tone} s={o.s} gap={3} me={id === st.me} style={hide === id && { opacity: 0 }} />{pulse === id && <Pulse s={o.s} />}
     </Press>
   );
   return (
     <Animated.View pointerEvents={o.op ? 'box-none' : 'none'} aria-hidden={!o.op} style={[{ position: 'absolute', left: 0, top: 0, width: W, height: H }, wrap]}>
       <Animated.View pointerEvents={o.op ? 'box-none' : 'none'} style={[{ position: 'absolute', left: po, top: 0, width: pairW(n, o.s), height: o.s, transformOrigin: `${o.s / 2}px ${o.s / 2}px` }, ava]}>{[u.id, ...u.sp].map(btn).reverse()}</Animated.View>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: po + o.tx + o.s / 2, top: o.s + 8, width: o.w, transformOrigin: 'left top' }, txt]}>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: po + o.tx + o.s / 2, top: o.s + 8, width: o.w, transformOrigin: 'left top' }, txt]}><Animated.View style={nmst}>
         <T d raw s={o.f} numberOfLines={1} style={{ lineHeight: o.f * 1.36, marginTop: -o.f * 0.08, marginBottom: -o.f * 0.08, textAlign: o.al ? 'center' : 'left' }}>{o.n}</T>
-        <Animated.View style={sub}>{o.l.map((l, i) => <T key={i} raw s={o.r} c={C.grey} numberOfLines={1} style={{ lineHeight: o.r * 1.35, textAlign: o.al ? 'center' : 'left' }}>{l}</T>)}</Animated.View>
+        <Animated.View style={sub}>{o.l.map((l, i) => <T key={i} raw s={o.r} c={C.grey} numberOfLines={1} style={{ lineHeight: o.r * 1.35, textAlign: o.al ? 'center' : 'left' }}>{l}</T>)}</Animated.View></Animated.View>
       </Animated.View>
-      {knob && <Press scale={0.85} accessibilityLabel={knob.on ? `Buka ${knob.n} orang di bawah ${o.n}` : `Lipat cabang ${o.n}`} onPress={() => onFold(u.id)} outer={{ position: 'absolute', left: po + o.p - 2, top: o.s / 2 - 22 }} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+      {knob && <Grow d={760} from={0.2} style={{ position: 'absolute', left: po + o.p - 2, top: o.s / 2 - 22 }}><Press scale={0.85} accessibilityLabel={knob.on ? `Buka ${knob.n} orang di bawah ${o.n}` : `Lipat cabang ${o.n}`} onPress={() => onFold(u.id)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
         {knob.on ? <Grow from={0.2} style={{ minWidth: 32, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: C.btn, alignItems: 'center', justifyContent: 'center' }}><T raw w={6} s={13} c={C.btnt} style={{ lineHeight: 17 }}>{'+' + knob.n}</T></Grow> : <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: C.bg, borderWidth: 2, borderColor: knob.gold ? C.acc : C.conn }} />}
-      </Press>}
+      </Press></Grow>}
     </Animated.View>
   );
 });
@@ -87,10 +88,12 @@ function Ghost({ x, y, s, t, d, onPress }) { // ajakan mengisi saat pohon masih 
   );
 }
 
-export default function Tree({ st, U, lay, birth, focus, focusN, dimmed, pulse, fold, tools, onFold, onOpen, onAdd, onBlank, onTurn }) {
+export default function Tree({ st, U, lay, birth, focus, focusN, dimmed, pulse, fold, tools, onFold, onOpen, onAdd, onBlank, onTurn, coming, spots }) {
   const C = useC(), g = useSharedValue({ F: {}, T: {}, D: {}, total: 1, dur: 1 }), t = useSharedValue(1), m = useSharedValue(lay.side), L = useSharedValue({ ext: lay.ext, box: lay.box, c: lay.c });
   const px = useSharedValue(0), py = useSharedValue(0), z = useSharedValue(1), sx = useSharedValue(0), sy = useSharedValue(0), sz = useSharedValue(1), fx = useSharedValue(0), fy = useSharedValue(0), pinch = useSharedValue(0), zmin = useSharedValue(0.3);
   const prev = useRef(null), born = useRef(false), view = useRef({ z: 1, x: 0, y: 0 }), el = useRef(null), world = useRef(null), home = useRef(1), [gone, setGone] = useState([]), [look, setLook] = useState({ far: false, off: false });
+
+  const fg = U.map[lay.focus].g, tone = u => Math.max(0, Math.min(3, u.g - fg + 2));
 
   /* ---- gerak pandangan ---- */
   const hot = useRef(0);
@@ -100,7 +103,8 @@ export default function Tree({ st, U, lay, birth, focus, focusN, dimmed, pulse, 
   const center = (f, zz) => clampPan((lay.box.l + lay.box.r) / 2 - zz * f[0], (lay.box.t + lay.box.b) / 2 - zz * f[1], zz, lay, 0);
   const zoomTo = (zz, ax, ay) => { const v = { x: px.value, y: py.value, z: z.value }; zz = Math.max(zmin.value, Math.min(ZMAX, zz)); const k = zz / v.z, q = clampPan(ax - (ax - v.x) * k, ay - (ay - v.y) * k, zz, lay, 0); fly(q[0], q[1], zz, 480); };
   const fitAll = () => { const zz = Math.max(zmin.value, fitZoom(lay)), e = lay.ext, q = clampPan((lay.box.l + lay.box.r) / 2 - zz * (e.l + e.r) / 2, (lay.box.t + lay.box.b) / 2 - zz * (e.t + e.b) / 2, zz, lay, 0); fly(q[0], q[1], zz, 760); };
-  const toMe = () => { const q = center(lay.c, 1); fly(q[0], q[1], 1, 760); };
+  const toMe = () => { const q = center(lay.c, 1); // selalu ukuran asli, tepat di "kamu"
+    fly(q[0], q[1], 1, 760); };
 
   useLayoutEffect(() => {
     const G = g.value, tv = t.value, F = {}, TT = {}, D = {}, start = birth && !born.current, p = prev.current;
@@ -121,12 +125,16 @@ export default function Tree({ st, U, lay, birth, focus, focusN, dimmed, pulse, 
     if (p && !start) m.value = to(lay.side, 860); else m.value = lay.side;
     L.value = { ext: lay.ext, box: lay.box, c: lay.c };
     const fz = fitZoom(lay), key = [lay.side, U.order[0], lay.kind, st.set.ket, cfg.ts].join('|'), fresh = !p || p.key !== key, moved = p && p.focusN !== focusN; zmin.value = Math.max(0.16, Math.min(0.5, fz * 0.92));
-    if (start || fresh || moved) {
-      const zz = fresh ? (lay.side ? Math.max(0.42, fz) : fz > 0.78 ? fz : 1) : view.current.z, f = moved && lay.T[focus] ? [lay.T[focus].x, lay.T[focus].y] : lay.c, inside = fz === 1 && zz === 1, all = fz < 1 && zz <= fz + 0.002; // semua sudah kelihatan, jadi tidak perlu bergeser ke satu orang if (fresh) home.current = zz;
+    const first = lay.side ? Math.max(0.42, fz) : fz > 0.6 ? fz : 1, rest = !fresh && Math.abs(view.current.z - home.current) < 0.03; // belum dizoom sendiri: ukurannya terus menyesuaikan isi pohon
+    if (fresh || rest) home.current = first;
+    if (start || fresh || moved || (rest && Math.abs(first - view.current.z) > 0.002)) {
+      const zz = fresh || rest ? first : view.current.z, f = moved && lay.T[focus] ? [lay.T[focus].x, lay.T[focus].y] : lay.c, inside = fz === 1 && zz === 1, all = fz < 1 && zz <= fz + 0.002; // semua sudah kelihatan, jadi tidak perlu bergeser ke satu orang
       const q = inside ? [0, 0] : all ? clampPan((lay.box.l + lay.box.r) / 2 - zz * (lay.ext.l + lay.ext.r) / 2, (lay.box.t + lay.box.b) / 2 - zz * (lay.ext.t + lay.ext.b) / 2, zz, lay, 0) : center(f, zz);
       fly(q[0], q[1], zz, p && !start ? 860 : 0);
       if (start) { for (const id in F) { F[id][0] = (F[id][0] - q[0]) / zz; F[id][1] = (F[id][1] - q[1]) / zz; } g.value = { F, T: TT, D, total, dur }; born.current = true; }
     } else { const v = view.current, zz = Math.max(zmin.value, v.z), q = clampPan(v.x, v.y, zz, lay, 0); fly(q[0], q[1], zz, 700); }
+    // Tempat akhir seseorang di layar, untuk bulatan yang terbang ke sini
+    if (spots) spots.current = id => { const un = unitOf(U, id), o = un && lay.T[un]; if (!o || !o.op) return null; const i = [un, ...U.map[un].sp].indexOf(id), v = view.current; return { x: v.x + v.z * (o.x + o.s * 0.84 * i), y: v.y + v.z * o.y, s: o.s * v.z, tone: i ? 'sp' : tone(U.map[un]) }; };
     prev.current = { lay, U, st, key, focusN, root: U.order[0] };
   }, [lay, focusN]);
 
@@ -164,7 +172,7 @@ export default function Tree({ st, U, lay, birth, focus, focusN, dimmed, pulse, 
     if (last.current) { clearTimeout(last.current); last.current = 0; if (z.value < 0.95) zoomTo(1, x, y); else if (fitZoom(lay) < 0.97) fitAll(); else zoomTo(z.value > 1.3 ? 1 : 1.5, x, y); } else last.current = setTimeout(() => { last.current = 0; onBlank(); }, 280);
   };
 
-  const fg = U.map[lay.focus].g, tone = u => Math.max(0, Math.min(3, u.g - fg + 2)), v = lay.ext, list = U.order.map(i => U.map[i]), lines = list.filter(u => u.p).sort((a, b) => lay.gold.has(a.id) - lay.gold.has(b.id));
+  const v = lay.ext, list = U.order.map(i => U.map[i]), lines = list.filter(u => u.p).sort((a, b) => lay.gold.has(a.id) - lay.gold.has(b.id));
   const svg = web ? { width: 1, height: 1, style: { position: 'absolute', left: 0, top: 0, overflow: 'visible' } } : { width: v.r - v.l + 120, height: v.b - v.t + 120, viewBox: `${v.l - 60} ${v.t - 60} ${v.r - v.l + 120} ${v.b - v.t + 120}`, style: { position: 'absolute', left: O + v.l - 60, top: O + v.t - 60 } };
   const alone = Object.keys(st.people).length === 1, a = lay.T[lay.focus], mid = [(lay.box.l + lay.box.r) / 2, (lay.box.t + lay.box.b) / 2];
   return (
@@ -176,13 +184,13 @@ export default function Tree({ st, U, lay, birth, focus, focusN, dimmed, pulse, 
             <Svg pointerEvents="none" {...svg}>{lines.map(u => <Line key={u.id} id={u.id} p={u.p} gold={lay.gold.has(u.id)} ring={u.id === st.me} g={g} t={t} m={m} dim={!!dimmed} />)}</Svg>
             {alone && onAdd && <><Ghost d={1000} x={a.x} y={a.y - Math.min(190, a.y - lay.box.t - 40)} s={56} t="Orang tua" onPress={q => onAdd('Orang tua', q)} /><Ghost d={1120} x={a.x + 126} y={a.y} s={56} t="Pasangan" onPress={q => onAdd('Pasangan', q)} /><Ghost d={1240} x={a.x} y={a.y + Math.min(190, lay.box.b - a.y - 60)} s={56} t="Anak" onPress={q => onAdd('Anak', q)} /></>}
             {gone.map(x => <Unit key={'x' + x.u.id} u={x.u} o={x.o} kmax={1} st={x.st} g={g} t={t} z={z} tone={x.tone} onTap={() => {}} />)}
-            {list.map(u => <Unit key={u.id} u={u} o={lay.T[u.id]} kmax={lay.kmax} st={st} g={g} t={t} z={z} tone={tone(u)} dim={!!dimmed && dimmed(u)} pulse={u.id === pulse || u.sp.includes(pulse) ? pulse : null} knob={lay.side && u.kids.length && U.order.length > 4 ? { on: fold.has(u.id), n: lay.count[u.id], gold: lay.gold.has(u.id) } : null} onTap={tap} onFold={foldIt} />)}
+            {list.map(u => <Unit key={u.id} u={u} o={lay.T[u.id]} kmax={lay.kmax} st={st} g={g} t={t} z={z} tone={tone(u)} hide={coming && (u.id === coming || u.sp.includes(coming)) ? coming : null} dim={!!dimmed && dimmed(u)} pulse={u.id === pulse || u.sp.includes(pulse) ? pulse : null} knob={lay.side && u.kids.length && U.order.length > 4 ? { on: fold.has(u.id), n: lay.count[u.id], gold: lay.gold.has(u.id) } : null} onTap={tap} onFold={foldIt} />)}
           </Animated.View>
         </View>
       </GestureDetector>
       {tools && <Hide off={!!tools.off} x={tools.left ? -70 : 70} style={{ position: 'absolute', bottom: tools.bottom, ...(tools.left ? { left: tools.left } : { right: tools.right }) }}><Rise d={birth ? 1300 : 300} y={0} x={tools.left ? -60 : 60}><View style={{ flexDirection: tools.flat ? 'row' : 'column', borderRadius: 22, backgroundColor: C.surf, boxShadow: `0 0 0 1px ${C.line}, 0 10px 30px rgba(20,30,70,0.10)` }}>
         {onTurn && <IconBtn n="turn" label="Putar layar" onPress={onTurn} />}
-        {(lay.side || look.off) && <><IconBtn n="plus" label="Perbesar" onPress={() => zoomTo(z.value * 1.35, mid[0], mid[1])} /><IconBtn n="minus" label="Perkecil" onPress={() => zoomTo(z.value / 1.35, mid[0], mid[1])} /></>}
+        {(k => (tools.flat ? (lay.side || look.off) && k : <Expand open={!!(lay.side || look.off)} ms={420} bleed={0}>{k}</Expand>))(<><IconBtn n="plus" label="Perbesar" onPress={() => zoomTo(z.value * 1.35, mid[0], mid[1])} /><IconBtn n="minus" label="Perkecil" onPress={() => zoomTo(z.value / 1.35, mid[0], mid[1])} /></>)}
         <Flip k={look.far || fitZoom(lay) > 0.99}><IconBtn n={look.far || fitZoom(lay) > 0.99 ? 'me' : 'fitall'} label={look.far || fitZoom(lay) > 0.99 ? 'Kembali ke kamu' : 'Lihat semua'} onPress={() => (look.far || fitZoom(lay) > 0.99 ? toMe() : fitAll())} /></Flip>
       </View></Rise></Hide>}
     </View>

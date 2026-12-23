@@ -85,7 +85,7 @@ export function useOnline(toast) {
     },
     async leaveTree(drop) { stop(); await close(drop); },
     async signOut() { const safe = status === 'sinkron'; if (tree) { stop(); await close(safe); } await api.signOut(); setSession(null); },
-    async isMe(id) { try { await api.setMe(tid, id); meta({ ...cur.current.tree, person_id: id }); update(s => ({ ...s, me: id })); load(); return true; } catch (e) { say.current({ t: e.message }); return false; } },
+    async isMe(id) { try { await api.setMe(tid, id); meta({ ...cur.current.tree, person_id: id }); update(s => ({ ...s, me: id, view: null })); load(); return true; } catch (e) { say.current({ t: e.message }); return false; } },
     refresh: () => eng.current && eng.current.now(), recount: count, reload: check,
   };
 }
