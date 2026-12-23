@@ -49,8 +49,11 @@ export function Pop({ d = 0, ms = 1000, style, children, ...p }) {
 
 // Halaman yang terbuka sebagai lingkaran dari titik yang diketuk, isinya ikut terpotong lingkaran itu.
 // from: warna tombol atau foto yang diketuk, supaya lingkarannya terasa tumbuh dari sana.
+// pointerEvents="none" di web tidak menahan anak yang box-none, jadi bagian yang sedang pergi dimatikan seluruhnya.
+const useOff = (r, off) => useLayoutEffect(() => { if (r.current) r.current.inert = !!off; }, [off]);
 export function Reveal({ origin, off = { x: 0, y: 0 }, size, color, from, closing, slide, children, z }) {
   const r = useRef(null), o = origin || { x: off.x + size.w / 2, y: off.y + size.h, r: 0 }, x = o.x - off.x, y = o.y - off.y;
+  useOff(r, closing);
   const R = Math.hypot(Math.max(x, size.w - x), Math.max(y, size.h - y)) + 6, c = v => `circle(${v}px at ${x}px ${y}px)`;
   useLayoutEffect(() => { play(r.current, [{ clipPath: c(o.r) }, { clipPath: c(R) }], 640, { e: 'io' }); if (from) play(r.current, [{ backgroundColor: from }, { backgroundColor: color }], 380, { d: 50, e: 'io' }); }, []);
   useLayoutEffect(() => {
@@ -64,7 +67,7 @@ export function Reveal({ origin, off = { x: 0, y: 0 }, size, color, from, closin
 // Halaman tab. side: posisinya terhadap tab yang aktif (-1 kiri, 1 kanan).
 export function Page({ on, side, vertical, children }) {
   const r = useRef(null), first = useRef(true), from = useRef(side || 1), out = useRef(null), [show, setShow] = useState(on);
-  if (!on) from.current = side;
+  if (!on) from.current = side; useOff(r, !on);
   const go = v => (vertical ? shift(0, v) : shift(v, 0));
   useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
@@ -112,7 +115,8 @@ export function Wiggle({ d = 0, style, children }) { const r = useRef(null); use
 
 // Bilah menu yang menyingkir.
 export function Hide({ off, x = 0, y = 0, style, children, ...p }) {
-  return <View {...p} pointerEvents={off ? 'none' : 'box-none'} aria-hidden={off} style={[style, { opacity: off ? 0 : 1, transform: [{ translateX: off ? x : 0 }, { translateY: off ? y : 0 }], transitionProperty: 'transform, opacity', transitionDuration: `${520 * cfg.k}ms, ${300 * cfg.k}ms`, transitionTimingFunction: E.out }]}>{children}</View>;
+  const r = useRef(null); useOff(r, off);
+  return <View ref={r} {...p} pointerEvents={off ? 'none' : 'box-none'} aria-hidden={off} style={[style, { opacity: off ? 0 : 1, transform: [{ translateX: off ? x : 0 }, { translateY: off ? y : 0 }], transitionProperty: 'transform, opacity', transitionDuration: `${520 * cfg.k}ms, ${300 * cfg.k}ms`, transitionTimingFunction: E.out }]}>{children}</View>;
 }
 
 export const Press = forwardRef(function Press({ style, outer, scale = 0.95, children, onPressIn, onPressOut, ...p }, ref) {

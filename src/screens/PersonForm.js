@@ -63,7 +63,7 @@ const Nick = forwardRef(function Nick({ value, auto, tips, onPick, onType, scr, 
 });
 const rank = (x, q) => { const l = x.toLowerCase(); return l === q ? 0 : l.startsWith(q) ? 1 : l.includes(q) ? 2 : 3; };
 
-export default function PersonForm({ st, id, edit, kind0, onBack, onSaved, onDeleted, toast }) {
+export default function PersonForm({ st, own = true, id, edit, kind0, onBack, onSaved, onDeleted, toast }) {
   const C = useC(), p = st.people[id], n = nick(p), us = unionsOf(st, id);
   const [kind, setKind] = useState(kind0 && !whyNot(st, id, kind0) ? kind0 : parents(st, id).length ? 'Anak' : 'Orang tua'), [why, setWhy] = useState('');
   const guess = k => { const o = k === 'Pasangan' ? p.g : k === 'Orang tua' && parents(st, id)[0] ? st.people[parents(st, id)[0]].g : null; return o === 'L' ? 'P' : o === 'P' ? 'L' : null; }; // pasangan dan orang tua kedua: kebalikannya
@@ -99,7 +99,7 @@ export default function PersonForm({ st, id, edit, kind0, onBack, onSaved, onDel
   const sBtn = useAnimatedStyle(() => ({ width: bw ? bw + (54 - bw) * w.value : '100%' }), [bw]), sTxt = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, w.value * 3) })), aCk = useAnimatedProps(() => ({ strokeDashoffset: 22 * (1 - ck.value), strokeOpacity: ck.value > 0.01 ? 1 : 0 }));
   const rows = [
     <T key="h" d s={34} role="heading">{edit ? 'Ubah data' : 'Tambah keluarga'}</T>,
-    !edit && <View key="k" style={{ gap: 8 }}><T w={6} s={14.5}>{`Hubungan dengan ${id === st.me ? 'kamu' : n}`}</T><Seg label="Hubungan" items={KINDS.map(k => [k, k])} value={kind} onChange={pick} off={k => !!whyNot(st, id, k)} /><Swap k={why || say}><T s={15} c={why ? C.danger : C.grey} aria-live="polite">{why || say}</T></Swap></View>,
+    !edit && <View key="k" style={{ gap: 8 }}><T w={6} s={14.5}>{`Hubungan dengan ${id === st.me && !st.tamu ? 'kamu' : n}`}</T><Seg label="Hubungan" items={KINDS.map(k => [k, k])} value={kind} onChange={pick} off={k => !!whyNot(st, id, k)} /><Swap k={why || say}><T s={15} c={why ? C.danger : C.grey} aria-live="polite">{why || say}</T></Swap></View>,
     !edit && <Expand key="u" open={kind === 'Anak' && us.length > 1}><View style={{ gap: 8, paddingBottom: 4 }}><T w={6} s={14.5}>Dengan pasangan yang mana?</T><Seg label="Pasangan" items={us.map(u => [u.id, other(u, id) ? nick(st.people[other(u, id)]) : 'Belum diisi'])} value={uni} onChange={setUni} /></View></Expand>,
     <View key="p" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Press onPress={photo} accessibilityLabel="Pilih foto" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }} outer={{ flexShrink: 1 }}><Animated.View style={sFlip}><Flip k={ph ? 'foto' : letter}>{ph || letter ? <Avatar p={{ n: name.trim() || '?', k: called.trim(), ph }} tone="sp" s={76} /> : <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: C.sp, alignItems: 'center', justifyContent: 'center' }}><Icon n="cam" s={26} c={C.spt} /></View>}</Flip></Animated.View><View style={{ flexShrink: 1 }}><T w={6}>{ph ? 'Ganti foto' : 'Pilih foto'}</T><T s={14.5} c={C.grey}>Tanpa foto, huruf depannya yang tampil.</T></View></Press>{ph && <IconBtn n="x" label="Hapus foto" onPress={() => setPh(null)} />}</View>,
     <View key="n"><Field ref={nameRef} label="Nama lengkap" value={name} onChangeText={v => { setName(v); clear('n'); }} bad={bad.n} maxLength={60} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => nickRef.current && nickRef.current.focus()} /><Err on={bad.n} t="Isi namanya dulu." /></View>,
@@ -110,7 +110,7 @@ export default function PersonForm({ st, id, edit, kind0, onBack, onSaved, onDel
     !edit && <Expand key="w" open={kind === 'Pasangan'}><View style={{ paddingVertical: 3 }}><Field label="Tahun menikah" value={wed} onChangeText={v => { setWed(digits(v)); clear('w'); }} bad={bad.w} inputMode="numeric" maxLength={4} /></View></Expand>,
     edit && us.filter(u => other(u, id)).map(u => <View key={u.id} style={{ marginBottom: 2 }}><Field label={`Tahun menikah dengan ${nick(st.people[other(u, id)])}`} value={weds[u.id]} onChangeText={v => { setWeds(q => ({ ...q, [u.id]: digits(v) })); clear(u.id); }} bad={bad[u.id]} inputMode="numeric" maxLength={4} /></View>),
     <View key="d"><Toggle t="Sudah wafat" on={dead} onChange={v => { setDead(v); if (v) setTimeout(() => scr.current && scr.current.scrollToEnd({ animated: true }), 420); }} /><Expand open={dead}><View style={{ gap: 8, paddingVertical: 4 }}><DateRow v={d} set={v => { setD(v); clear('d'); }} bad={bad.d} what="wafat" /><Err on={bad.d} t={bad.d && bad.d.t ? 'Tahun wafatnya lebih awal dari tahun lahir.' : 'Tanggal wafatnya belum benar.'} /></View></Expand></View>,
-    edit && id !== st.me && <Btn key="x" danger t={`Hapus ${n} dari pohon`} onPress={del} outer={{ marginTop: 6 }} />,
+    edit && own && id !== st.me && <Btn key="x" danger t={`Hapus ${n} dari pohon`} onPress={del} outer={{ marginTop: 6 }} />,
   ];
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={StyleSheet.absoluteFill}>

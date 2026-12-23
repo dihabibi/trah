@@ -66,7 +66,7 @@ const Unit = memo(function Unit({ u, o, st, g, t, z, kmax, dim, pulse, tone, kno
   );
   return (
     <Animated.View pointerEvents={o.op ? 'box-none' : 'none'} aria-hidden={!o.op} style={[{ position: 'absolute', left: 0, top: 0, width: W, height: H }, wrap]}>
-      <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: po, top: 0, width: pairW(n, o.s), height: o.s, transformOrigin: `${o.s / 2}px ${o.s / 2}px` }, ava]}>{[u.id, ...u.sp].map(btn).reverse()}</Animated.View>
+      <Animated.View pointerEvents={o.op ? 'box-none' : 'none'} style={[{ position: 'absolute', left: po, top: 0, width: pairW(n, o.s), height: o.s, transformOrigin: `${o.s / 2}px ${o.s / 2}px` }, ava]}>{[u.id, ...u.sp].map(btn).reverse()}</Animated.View>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: po + o.tx + o.s / 2, top: o.s + 8, width: o.w, transformOrigin: 'left top' }, txt]}>
         <T d raw s={o.f} numberOfLines={1} style={{ lineHeight: o.f * 1.36, marginTop: -o.f * 0.08, marginBottom: -o.f * 0.08, textAlign: o.al ? 'center' : 'left' }}>{o.n}</T>
         <Animated.View style={sub}>{o.l.map((l, i) => <T key={i} raw s={o.r} c={C.grey} numberOfLines={1} style={{ lineHeight: o.r * 1.35, textAlign: o.al ? 'center' : 'left' }}>{l}</T>)}</Animated.View>
@@ -174,13 +174,13 @@ export default function Tree({ st, U, lay, birth, focus, focusN, dimmed, pulse, 
           <Pressable accessible={false} tabIndex={-1} aria-hidden onPress={blank} style={[StyleSheet.absoluteFill, web && { cursor: 'grab', outlineStyle: 'none' }]} />
           <Animated.View ref={world} pointerEvents="box-none" style={[{ position: 'absolute', left: -O, top: -O, width: O * 3, height: O * 3, transformOrigin: `${O}px ${O}px` }, wst]}>
             <Svg pointerEvents="none" {...svg}>{lines.map(u => <Line key={u.id} id={u.id} p={u.p} gold={lay.gold.has(u.id)} ring={u.id === st.me} g={g} t={t} m={m} dim={!!dimmed} />)}</Svg>
-            {alone && <><Ghost d={1000} x={a.x} y={a.y - Math.min(190, a.y - lay.box.t - 40)} s={56} t="Orang tua" onPress={q => onAdd('Orang tua', q)} /><Ghost d={1120} x={a.x + 126} y={a.y} s={56} t="Pasangan" onPress={q => onAdd('Pasangan', q)} /><Ghost d={1240} x={a.x} y={a.y + Math.min(190, lay.box.b - a.y - 60)} s={56} t="Anak" onPress={q => onAdd('Anak', q)} /></>}
+            {alone && onAdd && <><Ghost d={1000} x={a.x} y={a.y - Math.min(190, a.y - lay.box.t - 40)} s={56} t="Orang tua" onPress={q => onAdd('Orang tua', q)} /><Ghost d={1120} x={a.x + 126} y={a.y} s={56} t="Pasangan" onPress={q => onAdd('Pasangan', q)} /><Ghost d={1240} x={a.x} y={a.y + Math.min(190, lay.box.b - a.y - 60)} s={56} t="Anak" onPress={q => onAdd('Anak', q)} /></>}
             {gone.map(x => <Unit key={'x' + x.u.id} u={x.u} o={x.o} kmax={1} st={x.st} g={g} t={t} z={z} tone={x.tone} onTap={() => {}} />)}
             {list.map(u => <Unit key={u.id} u={u} o={lay.T[u.id]} kmax={lay.kmax} st={st} g={g} t={t} z={z} tone={tone(u)} dim={!!dimmed && dimmed(u)} pulse={u.id === pulse || u.sp.includes(pulse) ? pulse : null} knob={lay.side && u.kids.length && U.order.length > 4 ? { on: fold.has(u.id), n: lay.count[u.id], gold: lay.gold.has(u.id) } : null} onTap={tap} onFold={foldIt} />)}
           </Animated.View>
         </View>
       </GestureDetector>
-      {tools && <Hide off={!!tools.off} x={70} style={{ position: 'absolute', right: tools.right, bottom: tools.bottom }}><Rise d={birth ? 1300 : 300} y={0} x={60}><View style={{ width: 44, borderRadius: 22, backgroundColor: C.surf, boxShadow: `0 0 0 1px ${C.line}, 0 10px 30px rgba(20,30,70,0.10)` }}>
+      {tools && <Hide off={!!tools.off} x={tools.left ? -70 : 70} style={{ position: 'absolute', bottom: tools.bottom, ...(tools.left ? { left: tools.left } : { right: tools.right }) }}><Rise d={birth ? 1300 : 300} y={0} x={tools.left ? -60 : 60}><View style={{ flexDirection: tools.flat ? 'row' : 'column', borderRadius: 22, backgroundColor: C.surf, boxShadow: `0 0 0 1px ${C.line}, 0 10px 30px rgba(20,30,70,0.10)` }}>
         {onTurn && <IconBtn n="turn" label="Putar layar" onPress={onTurn} />}
         {(lay.side || look.off) && <><IconBtn n="plus" label="Perbesar" onPress={() => zoomTo(z.value * 1.35, mid[0], mid[1])} /><IconBtn n="minus" label="Perkecil" onPress={() => zoomTo(z.value / 1.35, mid[0], mid[1])} /></>}
         <Flip k={look.far || fitZoom(lay) > 0.99}><IconBtn n={look.far || fitZoom(lay) > 0.99 ? 'me' : 'fitall'} label={look.far || fitZoom(lay) > 0.99 ? 'Kembali ke kamu' : 'Lihat semua'} onPress={() => (look.far || fitZoom(lay) > 0.99 ? toMe() : fitAll())} /></Flip>

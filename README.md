@@ -2,11 +2,13 @@
 
 Aplikasi silsilah dan riwayat keluarga: https://dihabibi.github.io/trah/
 
-Dibuat dengan React Native (Expo) dan React Native Web. Tanpa login, data tersimpan di perangkat (`trah:v1` di AsyncStorage atau localStorage).
+Dibuat dengan React Native (Expo) dan React Native Web. Tanpa login, data tersimpan di perangkat (`trah:v1` di AsyncStorage atau localStorage). Pohon bisa dibagikan ke saudara lewat Supabase; fitur ini tersembunyi sampai `src/cloud/config.js` diisi, caranya ada di [docs/supabase-setup.md](docs/supabase-setup.md).
 
 - `npm install` lalu `npm run web`: jalankan di browser
 - `npm run android` / `npm run ios`: jalankan di HP
 - `npm run deploy`: build versi web dan kirim ke branch `gh-pages`
+
+- `bash test/jalankan.sh` dan `bash test/online.sh`: tes data dan tes fitur online
 
 ## Isi kode
 
@@ -17,7 +19,10 @@ Dibuat dengan React Native (Expo) dan React Native Web. Tanpa login, data tersim
 - `src/ui/kit.js`: tombol, kolom isian, pilihan
 - `src/ui/motion.web.js` (web) dan `motion.js` (HP): semua gerakan, bentuknya harus sama
 - `src/ui/frame.js`: arah layar, sensor kemiringan, layar lebar
-- `src/screens/`: Mulai, Detail, Form, Riwayat, Lainnya
+- `src/screens/`: Mulai, Detail, Form, Riwayat, Lainnya, Akun, Bagikan, Undangan, Catatan perubahan
+- `src/store.js`: data yang sedang dibuka, satu tempat simpan per pohon
+- `src/cloud/`: login, sinkron, undangan, catatan perubahan. `online.js` menghubungkannya ke `App.js`, kontraknya di [docs/cloud.md](docs/cloud.md)
+- `supabase/migrations/`: tabel dan aturan izin, dijalankan berurutan
 - `src/palettes.js`: pilihan warna, bawaannya Samudra
 
 Halaman tidak memakai Expo Router, karena perpindahannya berupa lapisan yang membesar dari tempat yang diketuk. Data keluarga asli jangan ditaruh di repo ini, karena repo dan situsnya publik.

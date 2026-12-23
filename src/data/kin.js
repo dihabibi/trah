@@ -62,7 +62,7 @@ export function rel(st, id) {
   return c[id] || (c[id] = relRaw(st, id));
 }
 function relRaw(st, id) {
-  const me = st.me, p = st.people[id], K = kataOf(st.set); if (!me || !p) return '';
+  const me = st.me, p = st.people[id], K = kataOf(st.set); if (!me || !p) return ''; if (st.tamu && id === me) return 'Titik awal';
   const withAge = r => ({ ...r, old: r.mine && r.theirs ? older(st.people[r.theirs], st.people[r.mine]) : null });
   const r = blood(st, me, id); if (r) return label(st, withAge(r), p.g, false);
   let best = null;
@@ -144,7 +144,18 @@ export function addPerson(st, id, kind, data, opt = {}) {
   } else if (kind === 'Saudara') p.pu = people[id].pu;
   return [{ ...st, people, unions }, nid];
 }
-export const patchPerson = (st, id, d) => ({ ...st, people: { ...st.people, [id]: { ...st.people[id], ...d } } });
+export const patchPerson = (st, id, d) => (st.people[id] ? { ...st, people: { ...st.people, [id]: { ...st.people[id], ...d } } } : st);
+// Pasang hanya yang berubah dari `from` ke `to` di atas `cur`. Yang sementara itu diubah saudara di baris lain tetap utuh.
+export function rebase(cur, from, to) {
+  if (cur === from) return to; const n = { ...cur }, has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  for (const tb of ['people', 'unions']) {
+    const a = from[tb], b = to[tb]; if (a === b) continue; const o = (n[tb] = { ...cur[tb] });
+    for (const id in b) if (b[id] !== a[id] && (!has(a, id) || has(o, id))) o[id] = b[id]; // yang sudah dihapus orang lain tidak dihidupkan lagi
+    for (const id in a) if (!has(b, id)) delete o[id];
+  }
+  for (const k of ['view', 'me', 'set']) if (from[k] !== to[k]) n[k] = to[k];
+  return n;
+}
 export const patchUnion = (st, id, d) => ({ ...st, unions: { ...st.unions, [id]: { ...st.unions[id], ...d } } });
 // Hapus hanya boleh kalau sisa keluarga tetap tersambung. Kembalikan null kalau tidak boleh.
 export function removePerson(st, id) {

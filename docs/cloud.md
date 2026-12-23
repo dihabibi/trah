@@ -39,7 +39,6 @@ Pemilik tidak bisa menurunkan atau mengeluarkan dirinya. Baris tidak pernah diha
 - `supabase/migrations/0001_inti.sql` (tahap 2): semua tabel di atas, index, RLS dasar, `role_in(tree uuid) returns text` (`security definer`, `stable`, search_path dikunci), trigger `updated_at/updated_by`, larangan hapus untuk selain pemilik, `create_tree(p_name text, p_person text, p_my_name text, p_people jsonb, p_unions jsonb) returns uuid`, publikasi realtime untuk `people`, `unions`, `members`, `requests`.
 - `supabase/migrations/0002_undangan.sql` (tahap 3): fungsi undangan dan izin.
 - `supabase/migrations/0003_catatan.sql` (tahap 4): trigger pencatat ke `changes` dan fungsi pembatalan.
-Tahap 3 dan 4 memakai salinan sementara 0001 dari dokumen ini untuk tes (`test/stub-0001.sql`), nanti diganti yang asli.
 
 ## API (`api` dioper sebagai prop, semua async, gagal = `throw new Error(pesan Indonesia yang siap ditampilkan)`)
 Dibuat oleh `makeApi(client)`; tiap tahap mengekspor bagiannya sendiri lalu digabung di `src/cloud/index.js`.
@@ -58,6 +57,7 @@ Tahap 3, `src/cloud/share.js`: `shareApi(client)`
 - `askAccess(code, { personId, role, name })`
 - `members(treeId)` → `[{ user_id, name, role, person_id }]`; `requests(treeId)` → `[{ id, name, person_id, role, created_at }]` (yang pending)
 - `decide(requestId, accept, role?)`; `setRole(treeId, userId, role)`; `removeMember(treeId, userId)`; `leave(treeId)`
+- `rename(treeId, name)` (pemilik) dan `setMe(treeId, personId)` ("Ini saya") ada di `core.js`, fungsinya di 0002
 
 Tahap 4, `src/cloud/history.js`: `historyApi(client)`
 - `changes(treeId, { before, limit })` → `[{ id, at, by, by_name, kind, ref, op, before, after, undone }]` terbaru dulu

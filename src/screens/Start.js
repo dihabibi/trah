@@ -19,9 +19,9 @@ for (let l = 1; l < 5; l++) for (let i = 0; i < LV[l]; i++) {
 function Branch({ b, c }) { const v = useSharedValue(0); useEffect(() => { v.value = later(350 + (b.l - 1) * 330, to(1, 760, IO)); }, []); const a = useAnimatedProps(() => ({ strokeDashoffset: b.n * (1 - v.value), strokeOpacity: v.value > 0.001 ? AL[b.l] : 0 })); return <APath d={b.d} stroke={c} strokeWidth={SW[b.l]} strokeDasharray={[b.n, b.n]} fill="none" animatedProps={a} />; }
 function Dot({ p, c }) { const v = useSharedValue(0); useEffect(() => { v.value = later(900 + (p.l - 1) * 330, to(1, 600)); }, []); const a = useAnimatedProps(() => ({ r: R[p.l] * v.value })); return <ACircle cx={p.x} cy={p.y} stroke={c} strokeOpacity={AL[p.l]} strokeWidth={1.4} fill="none" animatedProps={a} />; }
 
-export default function Start({ size, kind, onDone, onRestore }) {
-  const C = useC(), [n, setN] = useState(''), [bad, setBad] = useState(0), [z, setZ] = useState(null), [out, setOut] = useState(null), inp = useRef(), seed = useRef(), side = kind !== 'port';
-  const pop = useSharedValue(0), hide = useSharedValue(1), sh = useSharedValue(1), cov = useSharedValue(1);
+export default function Start({ size, kind, onDone, onRestore, onOnline }) {
+  const C = useC(), [n, setN] = useState(''), [bad, setBad] = useState(0), [z, setZ] = useState(null), [out, setOut] = useState(null), inp = useRef(), seed = useRef(), door = useRef(), side = kind !== 'port';
+  const pop = useSharedValue(0), hide = useSharedValue(1), cov = useSharedValue(1);
   useEffect(() => { pop.value = later(150, to(1, 900)); }, []);
   const k = z ? Math.max(z.w / W, Math.min(z.h / H, 1.5)) : 1, sr = Math.min(R[0] * k, 62), name = n.trim();
   const type = v => { setN(v); setBad(0); pop.value = withSequence(to(1.08, 120), to(1, 320)); };
@@ -49,7 +49,7 @@ export default function Start({ size, kind, onDone, onRestore }) {
           <Rise d={690}><T c={C.grey} style={{ marginTop: 6, marginBottom: 16 }}>Lalu tambahkan orang tua, kakek, nenek, dan anak satu per satu.</T></Rise>
           <Rise d={760}><Field ref={inp} label="Nama kamu" value={n} onChangeText={type} bad={bad} maxLength={60} returnKeyType="done" onSubmitEditing={go} /><Err on={bad} t="Isi nama kamu dulu." /></Rise>
           <Rise d={830}><Btn t="Buat pohon keluarga" onPress={go} outer={{ marginTop: 12 }} /></Rise>
-          <Rise d={900}><Press onPress={onRestore} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: 4 }}><T w={6}>Pulihkan dari cadangan</T></Press><T s={14} c={C.grey} style={{ textAlign: 'center' }}>Tanpa login. Tersimpan di perangkat ini saja.</T></Rise>
+          <Rise d={900}><Press onPress={onRestore} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: 4 }}><T w={6}>Pulihkan dari cadangan</T></Press>{onOnline && <Press ref={door} onPress={() => originOf(door, onOnline)} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}><T w={6}>Buka pohon online</T></Press>}<T s={14} c={C.grey} style={{ textAlign: 'center' }}>{onOnline ? 'Mulai tanpa login. Tersimpan di perangkat ini dulu, bisa dibagikan nanti.' : 'Tanpa login. Tersimpan di perangkat ini saja.'}</T></Rise>
         </ScrollView>
       </Animated.View>
     </Rise>
