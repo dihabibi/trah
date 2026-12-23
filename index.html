@@ -1,35 +1,28 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="id">
   <head>
     <meta charset="utf-8" />
-    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <title>Trah</title>
-    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <meta name="description" content="Trah, aplikasi silsilah dan riwayat keluarga. Tanpa login, data tersimpan di perangkat sendiri." />
+    <meta name="theme-color" content="#304B8E" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <meta name="apple-mobile-web-app-title" content="Trah" />
     <style id="expo-reset">
-      /* These styles make the body full-height */
-      html,
-      body {
-        height: 100%;
-      }
-      /* These styles disable body scrolling if you are using <ScrollView> */
-      body {
-        overflow: hidden;
-      }
-      /* These styles make the root element full-height */
-      #root {
-        display: flex;
-        height: 100%;
-        flex: 1;
-      }
+      html, body { height: 100%; }
+      body { overflow: hidden; overscroll-behavior: none; background: #304b8e; -webkit-tap-highlight-color: transparent; }
+      #root { display: flex; height: 100%; flex: 1; }
+      /* Ganti warna dengan halus */
+      .th * { transition: background-color .6s, color .6s, border-color .6s, fill .6s, stroke .6s !important; }
+      :focus-visible { outline: 2px solid #4688bd; outline-offset: 2px; border-radius: 14px; }
+      ::-webkit-scrollbar { width: 0; height: 0; }
     </style>
   <link rel="icon" href="/trah/favicon.ico"/></head>
-
   <body>
-    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
-    <noscript> You need to enable JavaScript to run this app. </noscript>
-    <!-- The root element for your Expo app. -->
+    <noscript>Trah butuh JavaScript. Aktifkan dulu di pengaturan browser.</noscript>
     <div id="root"></div>
-  <script src="/trah/_expo/static/js/web/index-68c14fae3a81f97b2501393cb51658e6.js" defer></script>
+  <script src="/trah/_expo/static/js/web/index-19598d412345053a97aef21e389d2d18.js" defer></script>
 </body>
 </html>
