@@ -1,79 +1,250 @@
 # Menyalakan fitur online Trah
 
-Panduan ini untuk pemilik Trah. Tidak perlu paham database, cukup ikuti urutannya. Siapkan akun Google dan akun GitHub, lalu sediakan waktu sekitar 30 menit. Sampai semua selesai, Trah tetap jalan seperti biasa tanpa fitur online.
+Panduan ini untuk pemilik Trah. Tidak perlu paham database, cukup ikuti urutannya. Sediakan waktu sekitar 30 sampai 45 menit. Selama belum selesai, Trah tetap jalan seperti biasa.
 
-Nama menu di bawah dicek dari dokumentasi resmi pada 23 Desember 2026. Kalau ada yang bergeser, cari kata yang mirip.
+**Sudah mengerjakan sebagian?** Buka [halaman pengecek](https://dihabibi.github.io/trah/cek.html). Di sana terlihat langkah mana yang sudah beres dan mana yang belum.
+
+Nama menu dicek dari dokumentasi resmi pada 24 Desember 2026. Tampilan situs bisa berubah, jadi kalau ada yang tidak sama persis, cari kata yang mirip.
+
+## Sebelum mulai
+
+- **Akun Google** dan **akun GitHub**. Keduanya gratis.
+- **Aplikasi Catatan** di HP atau laptop, untuk menyimpan nilai yang disalin.
+- Lebih enak di laptop. Kalau di HP, buka tiap situs lewat titik tiga di Chrome, lalu pilih **Request Desktop Site**. Menunya jadi lengkap.
+
+Siapkan catatan dengan lima baris ini. Isinya dilengkapi sambil jalan:
+
+```
+Password database  :            (langkah 3, simpan sendiri)
+Callback URL       :            (langkah 10)
+Client ID          :            (langkah 14)
+Client secret      :            (langkah 14, rahasia)
+Publishable key    :            (langkah 19)
+```
+
+---
 
 ## A. Buat proyek Supabase
 
-1. Buka https://supabase.com/dashboard dan masuk. Paling mudah memakai akun GitHub.
-2. Kalau diminta membuat organisasi, beri nama bebas dan pilih paket **Free**.
-3. Buat proyek baru (**New project**):
-   - Nama: `trah`
-   - Password database: biarkan dibuatkan, lalu simpan di tempat aman. Ini tidak dipakai Trah, tapi berguna kalau suatu saat perlu pemulihan.
-   - Region: **Southeast Asia (Singapore)**, yang paling dekat dari Indonesia.
-   - Kalau ada pilihan "Automatically expose new tables", dibiarkan apa pun tidak masalah. Berkas SQL Trah mengatur izinnya sendiri.
-4. Tunggu sampai proyeknya selesai disiapkan, biasanya beberapa menit.
+Supabase adalah tempat data keluarga disimpan supaya bisa dibuka dari banyak HP.
+
+**1. Masuk ke Supabase**
+
+1. Buka https://supabase.com/dashboard.
+2. Pilih **Continue with GitHub**, lalu setujui permintaan aksesnya.
+
+**2. Buat organisasi**
+
+Hanya muncul kalau kamu baru pertama kali masuk.
+
+1. Name: bebas, misalnya `Keluarga`.
+2. Type: **Personal**.
+3. Plan: **Free**. Tidak perlu kartu kredit.
+4. Tekan tombol untuk membuatnya.
+
+**3. Buat proyek**
+
+1. Tekan **New project**.
+2. Isi kolomnya:
+
+| Kolom | Isi |
+|---|---|
+| Project name | `trah` |
+| Database password | Tekan tombol buat otomatis, lalu salin ke catatanmu |
+| Region | **Southeast Asia (Singapore)** |
+| Enable Data API | Biarkan menyala |
+| Automatically expose new tables | Bebas, tidak berpengaruh |
+| Enable automatic RLS | Bebas, tidak berpengaruh |
+
+3. Tekan **Create new project**.
+
+Password database tidak dipakai oleh Trah. Simpan saja untuk jaga-jaga, dan jangan dikirim ke siapa pun.
+
+**4. Tunggu sampai siap**
+
+Biasanya 1 sampai 3 menit. Proyek sudah siap kalau tulisan persiapannya hilang dan menu di kiri bisa dibuka.
+
+---
 
 ## B. Jalankan tiga berkas SQL
 
-Harus berurutan: 1, 2, lalu 3.
+Tiga berkas ini membuat tabel dan aturan izinnya. **Harus berurutan: 1, 2, lalu 3.**
 
-5. Buka https://github.com/dihabibi/trah, masuk ke folder `supabase/migrations`, lalu buka `0001_inti.sql`. Tekan tombol salin isi berkas di kanan atas.
-6. Di Supabase, buka **SQL Editor** di menu kiri. Buat query baru, tempel isinya, lalu tekan **Run**.
-7. Kalau muncul peringatan bahwa perintahnya bisa menghapus sesuatu, lanjutkan saja. Yang dihapus hanya aturan lama yang langsung dibuat ulang. Datanya tidak disentuh.
-8. Pastikan hasilnya sukses tanpa tulisan merah. Kalau ada yang merah, berhenti dulu dan kirim tangkapan layarnya.
-9. Ulangi untuk `0002_undangan.sql`, lalu `0003_catatan.sql`.
+**5. Salin isi berkas pertama**
 
-Kalau suatu saat `0001_inti.sql` dijalankan lagi, jalankan juga `0002` dan `0003` sesudahnya, karena berkas pertama mengatur ulang izin dari awal.
+1. Buka [0001_inti.sql](https://github.com/dihabibi/trah/blob/main/supabase/migrations/0001_inti.sql).
+2. Di kanan atas isi berkas ada ikon dua kotak bertumpuk (**Copy raw file**). Ketuk sekali. Seluruh isinya langsung tersalin.
+
+Kalau ikonnya tidak kelihatan di HP, buka [versi polosnya](https://raw.githubusercontent.com/dihabibi/trah/main/supabase/migrations/0001_inti.sql), tekan lama pada tulisannya, pilih **Select All**, lalu **Copy**.
+
+**6. Tempel dan jalankan**
+
+1. Buka [SQL Editor](https://supabase.com/dashboard/project/_/sql/new). Kalau diminta memilih proyek, pilih `trah`.
+2. Pastikan kotaknya kosong. Kalau ada tulisan, hapus dulu semuanya.
+3. Ketuk kotaknya, lalu tempel.
+4. Pastikan baris paling bawah ikut tertempel. Berkas pertama panjangnya sekitar 245 baris.
+5. Tekan **Run**, biasanya di kanan bawah.
+
+**7. Kalau muncul peringatan**
+
+Supabase bisa menampilkan kotak peringatan karena ada perintah yang menghapus sesuatu (*destructive*). Itu wajar, lanjutkan saja. Yang dihapus hanya aturan lama yang langsung dibuat ulang, bukan data.
+
+**8. Lihat hasilnya**
+
+| Yang muncul | Artinya |
+|---|---|
+| `Success. No rows returned` | Berhasil. Memang tidak ada baris yang ditampilkan |
+| Tulisan merah `ERROR` | Belum berhasil. Berhenti dulu, foto pesannya, lalu kirim ke Claude |
+
+**9. Ulangi untuk dua berkas lagi**
+
+Untuk tiap berkas, ulangi langkah 5 sampai 8. Kosongkan dulu kotaknya sebelum menempel.
+
+1. [0002_undangan.sql](https://github.com/dihabibi/trah/blob/main/supabase/migrations/0002_undangan.sql) ([versi polos](https://raw.githubusercontent.com/dihabibi/trah/main/supabase/migrations/0002_undangan.sql)), sekitar 190 baris.
+2. [0003_catatan.sql](https://github.com/dihabibi/trah/blob/main/supabase/migrations/0003_catatan.sql) ([versi polos](https://raw.githubusercontent.com/dihabibi/trah/main/supabase/migrations/0003_catatan.sql)), sekitar 290 baris.
+
+**Pastikan ketiganya masuk.** Kosongkan kotak SQL Editor, tempel ini, lalu tekan **Run**:
+
+```sql
+select
+  case when to_regclass('public.trees') is null then 'BELUM' else 'sudah' end as berkas_1,
+  case when to_regprocedure('public.set_me(uuid,text)') is null then 'BELUM' else 'sudah' end as berkas_2,
+  case when to_regprocedure('public.undo_change(bigint)') is null then 'BELUM' else 'sudah' end as berkas_3;
+```
+
+Hasilnya harus `sudah` di ketiga kolom.
+
+Menjalankan berkas yang sama dua kali tidak merusak apa-apa. Tapi kalau `0001_inti.sql` dijalankan lagi, jalankan juga `0002` dan `0003` sesudahnya, karena berkas pertama mengatur ulang izin dari awal.
+
+---
 
 ## C. Siapkan login Google
 
-Bagian ini bolak-balik antara dua situs. Buka keduanya di tab berbeda.
+Bagian ini bolak-balik antara Supabase dan Google. Buka keduanya di tab berbeda.
 
-**Di Supabase**
+### Di Supabase
 
-10. Buka **Authentication** di menu kiri, lalu **Sign In / Providers**, lalu **Google**. Salin **Callback URL**, bentuknya `https://xxxx.supabase.co/auth/v1/callback`. Biarkan tab ini terbuka.
+**10. Salin Callback URL**
 
-**Di Google**
+1. Buka [halaman login Google di Supabase](https://supabase.com/dashboard/project/_/auth/providers?provider=Google). Jalur menunya: **Authentication**, **Sign In / Providers**, lalu **Google**.
+2. Gulir ke bawah sampai **Callback URL (for OAuth)**. Bentuknya `https://xxxx.supabase.co/auth/v1/callback`.
+3. Salin ke catatanmu.
+4. Kotak **Client IDs** dan **Client Secret** jangan diisi dulu. Isinya baru didapat di langkah 14. Biarkan tab ini terbuka.
 
-11. Buka https://console.cloud.google.com, buat proyek baru bernama `Trah`, lalu pastikan proyek itu yang sedang dipilih.
-12. Cari **Google Auth Platform** di kotak pencarian atas, buka, lalu tekan **Get started**:
-    - App name: `Trah`
-    - User support email: email kamu
-    - Audience: **External**
-    - Contact information: email kamu
-13. Buka menu **Clients**, lalu buat client baru (**Create client**):
-    - Application type: **Web application**
-    - Name: `Trah web`
-    - Authorized JavaScript origins: `https://dihabibi.github.io`
-    - Authorized redirect URIs: tempel Callback URL dari langkah 10
-14. Simpan, lalu salin **Client ID** dan **Client secret** yang muncul. Simpan sekarang juga, karena rahasianya mungkin tidak ditampilkan lagi nanti.
-15. Menu **Audience** tidak perlu diubah. Statusnya boleh tetap **Testing**, dan tombol **Publish app** yang mati tidak masalah. Google mengecualikan aplikasi yang hanya meminta nama, email, dan foto profil: siapa saja bisa masuk tanpa didaftarkan dulu. Trah hanya meminta tiga itu, jadi jangan menambah izin (scope) lain.
+### Di Google
 
-**Kembali ke Supabase**
+**11. Buat proyek**
 
-16. Di halaman Google tadi, nyalakan Google, tempel **Client ID** dan **Client secret**, lalu tekan **Save**.
-17. Disarankan: di halaman yang sama, matikan **Email**, supaya orang hanya bisa masuk lewat Google. Login anonim (anonymous sign-ins) juga biarkan mati.
+1. Buka https://console.cloud.google.com, lalu masuk dengan akun Google-mu. Kalau baru pertama kali, setujui persyaratannya. Tidak perlu mengisi kartu kredit, dan tawaran uji coba gratis bisa diabaikan.
+2. Buka [halaman buat proyek](https://console.cloud.google.com/projectcreate).
+3. Project name: `Trah`. Kolom lain dibiarkan.
+4. Tekan **Create**, lalu tunggu beberapa detik.
+5. Lihat nama proyek di bagian atas layar. Harus tertulis **Trah**. Kalau bukan, ketuk namanya dan pilih **Trah**.
+
+**12. Isi data aplikasi**
+
+1. Buka [Google Auth Platform](https://console.cloud.google.com/auth/overview), lalu tekan **Get started**.
+2. Isi satu per satu, tekan **Next** di tiap bagian:
+
+| Bagian | Isi |
+|---|---|
+| App name | `Trah` |
+| User support email | Emailmu, pilih dari daftar |
+| Audience | **External** |
+| Contact information | Emailmu |
+
+3. Centang persetujuan kebijakannya, lalu tekan **Create**.
+
+**13. Buat client**
+
+1. Buka [halaman buat client](https://console.cloud.google.com/auth/clients/create).
+2. Application type: **Web application**.
+3. Name: `Trah web`.
+4. Di bagian **Authorized JavaScript origins**, tekan **Add URI**, lalu isi:
+
+```
+https://dihabibi.github.io
+```
+
+   Tanpa garis miring di akhir, dan tanpa `/trah`.
+
+5. Di bagian **Authorized redirect URIs**, tekan **Add URI**, lalu tempel Callback URL dari langkah 10. Harus sama persis, tanpa spasi.
+6. Tekan **Create**.
+
+**14. Salin dua nilai**
+
+Setelah client dibuat, muncul kotak berisi dua nilai. Salin dua-duanya ke catatan **sebelum menutup kotaknya**:
+
+- **Client ID**, akhirannya `.apps.googleusercontent.com`
+- **Client secret**, biasanya diawali `GOCSPX-`
+
+Client secret hanya ditampilkan lengkap sekali ini. Kalau terlanjur ditutup, buka client `Trah web` di [halaman Clients](https://console.cloud.google.com/auth/clients), tekan **Add secret**, lalu salin yang baru.
+
+**15. Lewati halaman Audience**
+
+Statusnya boleh tetap **Testing**, dan tombol **Publish app** yang mati tidak masalah. Google mengecualikan aplikasi yang hanya meminta nama, email, dan foto profil: siapa saja bisa masuk tanpa didaftarkan dulu. Trah hanya meminta tiga itu, jadi jangan menambah izin (scope) lain.
+
+### Kembali ke Supabase
+
+**16. Tempel dua nilai tadi**
+
+1. Kembali ke [halaman login Google di Supabase](https://supabase.com/dashboard/project/_/auth/providers?provider=Google).
+2. Isi:
+
+| Kolom | Isi |
+|---|---|
+| Enable Sign in with Google | Nyalakan |
+| Client IDs | Client ID dari langkah 14 |
+| Client Secret (for OAuth) | Client secret dari langkah 14 |
+| Skip nonce checks | Biarkan mati |
+| Allow users without an email | Biarkan mati |
+
+3. Tekan **Save**. Di daftar, **Google** sekarang harus tertulis **Enabled**.
+
+**17. Matikan login lain**
+
+Ini saran, bukan keharusan. Masih di halaman **Sign In / Providers**:
+
+1. Ketuk **Email**, matikan, lalu **Save**. Setelah itu orang hanya bisa masuk lewat Google.
+2. **Allow new users to sign up** harus tetap **menyala**. Kalau mati, saudaramu ditolak.
+3. **Allow anonymous sign-ins** biarkan mati.
+
+---
 
 ## D. Isi alamat Trah
 
-18. Masih di **Authentication**, buka **URL Configuration**:
-    - Site URL: `https://dihabibi.github.io/trah/`
-    - Redirect URLs: tambahkan `https://dihabibi.github.io/trah/`
+**18. Atur alamat kembali**
 
-    Garis miring di akhir harus ikut. Kalau salah, setelah login orang akan mendarat di halaman lain.
+Ini menentukan ke mana orang dibawa setelah masuk lewat Google.
 
-## E. Kirim dua nilai ini
+1. Buka [URL Configuration](https://supabase.com/dashboard/project/_/auth/url-configuration). Jalur menunya: **Authentication**, lalu **URL Configuration**.
+2. Di kolom **Site URL**, hapus isi lamanya (biasanya `http://localhost:3000`), lalu isi:
 
-19. Tekan **Connect** di bagian atas halaman proyek. Di sana ada **Project URL** dan **Publishable key**. Kuncinya juga ada di **Settings**, lalu **API Keys**.
+```
+https://dihabibi.github.io/trah/
+```
 
-| Kirim balik | Bentuknya |
-|---|---|
-| Project URL | `https://xxxx.supabase.co` |
-| Publishable key | diawali `sb_publishable_` |
+3. Simpan.
+4. Di bagian **Redirect URLs**, tekan **Add URL**, isi alamat yang sama, lalu simpan.
+5. Cek sekali lagi: garis miring di akhir harus ada di dua-duanya.
 
-Kalau yang ada hanya kunci lama bernama **anon**, itu juga boleh. Kunci lama direncanakan tidak dipakai lagi mulai awal 2027, jadi lebih baik pakai yang publishable. Dua nilai ini memang akan terlihat di situs dan tidak berbahaya, karena datanya dijaga aturan izin dari berkas SQL tadi.
+---
+
+## E. Ambil dua nilai untuk Trah
+
+**19. Salin alamat dan kunci proyek**
+
+1. Buka [halaman API Keys](https://supabase.com/dashboard/project/_/settings/api-keys/). Jalur menunya: **Settings** (ikon gerigi), lalu **API Keys**.
+2. Cari **Publishable key**, lalu ketuk ikon salin di sebelahnya. Kalau belum ada, buat dulu lewat tombol di halaman itu.
+3. Project URL sama dengan Callback URL dari langkah 10, tapi `/auth/v1/callback` di belakangnya dibuang.
+4. Kirim dua nilai ini ke Claude sebagai teks:
+
+```
+Project URL: https://xxxx.supabase.co
+Publishable key: sb_publishable_...
+```
+
+Dua nilai ini memang akan terlihat di situs dan tidak berbahaya, karena datanya dijaga aturan izin dari berkas SQL tadi.
 
 **Jangan kirim ke siapa pun, jangan ditaruh di chat, dan jangan ditaruh di GitHub:**
 
@@ -82,6 +253,31 @@ Kalau yang ada hanya kunci lama bernama **anon**, itu juga boleh. Kunci lama dir
 - Client secret Google.
 
 Kalau salah satunya terlanjur tersebar, buat yang baru di halaman yang sama dan hapus yang lama.
+
+---
+
+## F. Pastikan semuanya jalan
+
+**20. Buka halaman pengecek**
+
+Buka https://dihabibi.github.io/trah/cek.html. Semua harus bercentang hijau. Yang merah menyebutkan langkah mana yang perlu diulang.
+
+**21. Coba bagikan**
+
+1. Simpan cadangan dulu: **Lainnya**, lalu **Simpan cadangan**.
+2. Di **Lainnya**, tekan **Bagikan ke keluarga**, lalu **Masuk dengan Google**. Google akan menampilkan alamat `supabase.co`, itu wajar.
+3. Setelah kembali ke Trah, tekan **Bagikan**. Pohonmu disalin ke tempat online, lalu muncul link undangan.
+
+**22. Coba dengan satu saudara**
+
+1. Tekan **Kirim lewat WhatsApp**, lalu pilih satu saudara.
+2. Dia membuka link, masuk dengan Google, memilih namanya, lalu minta izin.
+3. Buka Trah di HP-mu. Permintaannya muncul di **Lainnya**. Tekan **Terima**.
+4. Minta dia menambah satu orang. Orang itu harus muncul juga di pohonmu.
+
+Kalau empat hal ini jalan, link-nya aman dibagikan ke yang lain.
+
+---
 
 ## Yang perlu diingat dari paket gratis
 
@@ -95,11 +291,15 @@ Kalau salah satunya terlanjur tersebar, buat yang baru di halaman yang sama dan 
 
 | Yang terlihat | Biasanya karena |
 |---|---|
+| Ada yang tidak jalan tapi tidak tahu sebabnya | Buka [halaman pengecek](https://dihabibi.github.io/trah/cek.html), langkah yang kurang ditulis merah |
 | "Login Google belum dinyalakan." | Langkah 16 belum disimpan |
-| Google menulis `redirect_uri_mismatch` | Callback URL di langkah 13 tidak sama persis |
+| Google menulis `redirect_uri_mismatch` | Callback URL di langkah 13 tidak sama persis. Kalau baru dibetulkan, tunggu dulu: perubahan di Google bisa butuh 5 menit sampai beberapa jam |
+| Google menulis `invalid_client`, atau login gagal setelah memilih akun | Client ID atau Client secret di langkah 16 salah salin. Tempel ulang dua-duanya |
+| SQL Editor menulis `relation ... does not exist` | Berkasnya tidak berurutan. Mulai lagi dari `0001_inti.sql` |
+| SQL Editor menulis `syntax error` | Isinya tidak tersalin utuh. Kosongkan kotaknya, salin ulang dari awal |
 | Google menulis "Access blocked" untuk saudara tertentu | Buka **Audience**, tekan **Add users**, lalu masukkan emailnya |
 | Setelah login mendarat di `localhost` atau halaman lain | Langkah 18 belum benar |
 | "Belum bisa tersambung" padahal internet lancar | Proyek sedang berhenti, tekan **Resume project** |
 | "Ada yang tidak beres." saat menekan Bagikan | Berkas SQL belum dijalankan semua |
 
-Sumber: [login Google](https://supabase.com/docs/guides/auth/social-login/auth-google), [kunci API](https://supabase.com/docs/guides/getting-started/api-keys), [alamat kembali](https://supabase.com/docs/guides/auth/redirect-urls), [proyek berhenti](https://supabase.com/docs/guides/platform/free-project-pausing), [harga](https://supabase.com/pricing), [Google Auth Platform](https://support.google.com/cloud/answer/15544987), [status publikasi Google](https://support.google.com/cloud/answer/15549945).
+Sumber: [login Google](https://supabase.com/docs/guides/auth/social-login/auth-google), [kunci API](https://supabase.com/docs/guides/getting-started/api-keys), [alamat kembali](https://supabase.com/docs/guides/auth/redirect-urls), [proyek berhenti](https://supabase.com/docs/guides/platform/free-project-pausing), [harga](https://supabase.com/pricing), [Google Auth Platform](https://support.google.com/cloud/answer/15544987), [status publikasi Google](https://support.google.com/cloud/answer/15549945), [client Google](https://support.google.com/cloud/answer/15549257).

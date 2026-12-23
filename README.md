@@ -2,7 +2,7 @@
 
 Aplikasi silsilah dan riwayat keluarga: https://dihabibi.github.io/trah/
 
-Dibuat dengan React Native (Expo) dan React Native Web. Tanpa login, data tersimpan di perangkat (`trah:v1` di AsyncStorage atau localStorage). Pohon bisa dibagikan ke saudara lewat Supabase; fitur ini tersembunyi sampai `src/cloud/config.js` diisi, caranya ada di [docs/supabase-setup.md](docs/supabase-setup.md).
+Dibuat dengan React Native (Expo) dan React Native Web. Tanpa login, data tersimpan di perangkat (`trah:v1` di AsyncStorage atau localStorage). Pohon bisa dibagikan ke saudara lewat Supabase; alamat proyeknya ada di `src/cloud/config.js`, cara menyiapkannya ada di [docs/supabase-setup.md](docs/supabase-setup.md), dan `public/cek.html` memeriksa apakah semuanya sudah siap.
 
 - `npm install` lalu `npm run web`: jalankan di browser
 - `npm run android` / `npm run ios`: jalankan di HP
