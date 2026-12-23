@@ -1,0 +1,5 @@
+import { guessNicks } from '../src/data/nick.js';
+const uji=[['Nadya Safiyyah Putri','Fiyyah'],['Annisa Rahmawati','Icha'],['Muhammad Rizky Pratama','Kiki'],['Sumarni','Marni'],['Ibrahim Yusuf','Baim'],['Kartika Dewi','Tika'],['Wulandari Putri','Wulan'],['Nur Khadijah','Dijah'],['Sulaiman Hakim','Eman'],['Bambang Suparman','Parman'],['Siti Nurhaliza','Liza'],['Alya Rahmadhani','Dhani'],['Bagas Rifqi Maulana','Maulana'],['Aisyah Humaira','Maira'],['Saiful Bahri','Ipul'],['Zahratunnisa','Nisa'],['Gilang Ramadhan','Rama'],['Fathimah Azzahra','Zahra'],['Raditya Mahendra','Adit'],['Kayla Azkiya','Kiya']];
+let ok=0;for(const[n,k]of uji){const g=guessNicks(n),i=g.indexOf(k);if(i>=0)ok++;console.log((i<0?'TIDAK ADA':'#'+(i+1)).padEnd(10),k.padEnd(8),'<-',n.padEnd(24),g.slice(0,12).join(', '))}
+console.log('ketemu',ok,'/',uji.length,'| rata-rata jumlah',Math.round(uji.reduce((a,[n])=>a+guessNicks(n).length,0)/uji.length));
+const belajar=[{n:'Nadya Safiyyah Putri',k:'Fiyyah'},{n:'Ahmad Zulfikar',k:'Fikar'}];console.log('setelah belajar:',guessNicks('Aqila Salsabila',belajar).slice(0,6).join(', '),'| sebelum:',guessNicks('Aqila Salsabila').slice(0,6).join(', '));

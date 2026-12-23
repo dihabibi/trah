@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { ReduceMotion, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withSequence } from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useAnimatedStyle, useSharedValue, withSequence } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { IO, useC } from '../theme';
-import { Btn, CLIP, Err, Field, Press, Rise, T, to } from '../ui/kit';
+import { Btn, CLIP, Err, Field, later, LeaveCtx, originOf, Press, Rise, T, to } from '../ui/kit';
+import { wait } from '../ui/cfg';
 import { shortName } from '../data/kin';
 
-const APath = Animated.createAnimatedComponent(Path), ACircle = Animated.createAnimatedComponent(Circle), W = 390, H = 372, D = ReduceMotion.System;
+const APath = Animated.createAnimatedComponent(Path), ACircle = Animated.createAnimatedComponent(Circle), W = 390, H = 372;
 const LV = [1, 2, 4, 8, 16], Y = [318, 232, 156, 92, 36], R = [36, 15, 9.5, 6, 0], SP = [1, 0.52, 0.82, 0.98, 1.12], AL = [0, 1, 0.8, 0.55, 0.32], SW = [0, 1.9, 1.5, 1.2, 1];
 const X = (l, i) => W / 2 + ((i + 0.5) / LV[l] - 0.5) * W * SP[l];
 const bez = [], dots = [];
@@ -15,21 +16,20 @@ for (let l = 1; l < 5; l++) for (let i = 0; i < LV[l]; i++) {
   for (let k = 1; k <= 20; k++) { const t = k / 20, u = 1 - t, p = [(u ** 3 + 3 * u * u * t) * a + (3 * u * t * t + t ** 3) * c, u ** 3 * b + 3 * (u * u * t + u * t * t) * m + t ** 3 * d]; n += Math.hypot(p[0] - q[0], p[1] - q[1]); q = p; }
   bez.push({ l, n: n + 1, d: `M${a} ${b}C${a} ${m} ${c} ${m} ${c} ${d}` }); if (R[l]) dots.push({ l, x: c, y: Y[l] });
 }
-function Branch({ b, c }) { const v = useSharedValue(0); useEffect(() => { v.value = withDelay(350 + (b.l - 1) * 330, to(1, 760, IO), D); }, []); const a = useAnimatedProps(() => ({ strokeDashoffset: b.n * (1 - v.value), strokeOpacity: v.value > 0.001 ? AL[b.l] : 0 })); return <APath d={b.d} stroke={c} strokeWidth={SW[b.l]} strokeDasharray={[b.n, b.n]} fill="none" animatedProps={a} />; }
-function Dot({ p, c }) { const v = useSharedValue(0); useEffect(() => { v.value = withDelay(900 + (p.l - 1) * 330, to(1, 600), D); }, []); const a = useAnimatedProps(() => ({ r: R[p.l] * v.value })); return <ACircle cx={p.x} cy={p.y} stroke={c} strokeOpacity={AL[p.l]} strokeWidth={1.4} fill="none" animatedProps={a} />; }
+function Branch({ b, c }) { const v = useSharedValue(0); useEffect(() => { v.value = later(350 + (b.l - 1) * 330, to(1, 760, IO)); }, []); const a = useAnimatedProps(() => ({ strokeDashoffset: b.n * (1 - v.value), strokeOpacity: v.value > 0.001 ? AL[b.l] : 0 })); return <APath d={b.d} stroke={c} strokeWidth={SW[b.l]} strokeDasharray={[b.n, b.n]} fill="none" animatedProps={a} />; }
+function Dot({ p, c }) { const v = useSharedValue(0); useEffect(() => { v.value = later(900 + (p.l - 1) * 330, to(1, 600)); }, []); const a = useAnimatedProps(() => ({ r: R[p.l] * v.value })); return <ACircle cx={p.x} cy={p.y} stroke={c} strokeOpacity={AL[p.l]} strokeWidth={1.4} fill="none" animatedProps={a} />; }
 
 export default function Start({ size, kind, onDone, onRestore }) {
   const C = useC(), [n, setN] = useState(''), [bad, setBad] = useState(0), [z, setZ] = useState(null), [out, setOut] = useState(null), inp = useRef(), seed = useRef(), side = kind !== 'port';
   const pop = useSharedValue(0), hide = useSharedValue(1), sh = useSharedValue(1), cov = useSharedValue(1);
-  useEffect(() => { pop.value = withDelay(150, to(1, 900), D); }, []);
+  useEffect(() => { pop.value = later(150, to(1, 900)); }, []);
   const k = z ? Math.max(z.w / W, Math.min(z.h / H, 1.5)) : 1, sr = Math.min(R[0] * k, 62), name = n.trim();
   const type = v => { setN(v); setBad(0); pop.value = withSequence(to(1.08, 120), to(1, 320)); };
   const go = () => {
     if (!name) { setBad(b => b + 1); inp.current && inp.current.focus(); return; }
     inp.current && inp.current.blur();
-    seed.current.measureInWindow((x, y, w, h) => {
-      const o = { x: x + w / 2, y: y + h / 2 }; setOut(o); hide.value = to(0, 260); cov.value = to(0, 760, IO);
-      setTimeout(() => onDone(name, o), 720);
+    originOf(seed, o => {
+      if (!o) return; setOut(o); hide.value = later(180, to(0, 200)); cov.value = later(120, to(0, 700, IO)); wait(800, () => onDone(name, o));
     });
   };
   const RR = out ? Math.hypot(Math.max(out.x, size.w - out.x), Math.max(out.y, size.h - out.y)) + 8 : 1;
@@ -57,7 +57,7 @@ export default function Start({ size, kind, onDone, onRestore }) {
   return (
     <View style={[StyleSheet.absoluteFill, { zIndex: 50, overflow: CLIP, backgroundColor: out ? 'transparent' : C.deep }]}>
       {out && <Animated.View style={[{ position: 'absolute', left: out.x - RR, top: out.y - RR, width: 2 * RR, height: 2 * RR, borderRadius: RR, backgroundColor: C.deep }, s3]} />}
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, flexDirection: side ? 'row' : 'column' }}>{fan}{sheet}</KeyboardAvoidingView>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, flexDirection: side ? 'row' : 'column' }}>{fan}<LeaveCtx.Provider value={!!out}>{sheet}</LeaveCtx.Provider></KeyboardAvoidingView>
     </View>
   );
 }

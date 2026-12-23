@@ -1,15 +1,16 @@
 // Data keluarga: orang + pernikahan. Semua fungsi di sini murni (tidak mengubah state lama).
-//   people[id] = { id, n: nama, g: 'L'|'P'|null, b: {y,m,d}|null, dead, d: {y,m,d}|null, pl: tempat lahir, ph: foto, pu: id pernikahan orang tua, s: cerita[], at }
+//   people[id] = { id, n: nama lengkap, k: nama panggilan, g: 'L'|'P'|null, b: {y,m,d}|null, dead, d: {y,m,d}|null, pl: tempat lahir, ph: foto, pu: id pernikahan orang tua, s: cerita[], at }
 //   unions[id] = { id, a: orang|null, b: orang|null, y: tahun menikah }
+
+import { mainName } from './nick';
+import { kataOf, pilih as by } from './kata';
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
-export const emptyState = () => ({ v: 1, me: null, view: null, people: {}, unions: {}, set: { pal: null, istilah: 'jawa', backup: null } });
+export const emptyState = () => ({ v: 1, me: null, view: null, people: {}, unions: {}, set: { pal: null, backup: null } });
 
-export const shortName = n => {
-  const w = String(n || '?').trim().split(/\s+/);
-  return w.find(x => !x.endsWith('.') && !/^(h|hj|dr|drs|ir|kh|mbah)$/i.test(x)) || w[0];
-};
+export const shortName = n => mainName(n) || '?';
+export const nick = p => (p && (p.k || shortName(p.n))) || '?'; // nama panggilan, dipakai di pohon dan riwayat
 
 const dnum = b => (b && b.y ? b.y * 10000 + (b.m || 0) * 100 + (b.d || 0) : null);
 export const cmpBirth = (a, b) => (dnum(a.b) ?? 1e9) - (dnum(b.b) ?? 1e9) || a.at - b.at;
@@ -37,24 +38,23 @@ function blood(st, from, id) { // hubungan darah: k naik dari `from`, d turun ke
   for (const x in A) if (B[x] && (!r || A[x].k + B[x].k < r.k + r.d)) r = { k: A[x].k, d: B[x].k, mine: A[x].via, theirs: B[x].via };
   return r;
 }
-const by = (g, l, p, x) => (g === 'L' ? l : g === 'P' ? p : x);
 function label(st, r, g, spouse) {
-  const jw = st.set.istilah !== 'umum', { k, d } = r;
+  const K = kataOf(st.set), { k, d } = r;
   if (d === 0) {
-    if (k === 0) return spouse ? by(g, 'Suami', 'Istri', 'Pasangan') : 'Kamu';
+    if (k === 0) return spouse ? by(g, K.suami, K.istri, 'Pasangan') : 'Kamu';
     const t = spouse ? ' tiri' : '';
-    if (k === 1) return by(g, 'Bapak', 'Ibu', 'Orang tua') + t;
-    if (k === 2) return by(g, 'Kakek', 'Nenek', 'Kakek atau nenek') + t;
-    return k === 3 ? 'Buyut' : 'Leluhur';
+    if (k === 1) return by(g, K.ayah, K.ibu, 'Orang tua') + t;
+    if (k === 2) return by(g, K.kakek, K.nenek, `${K.kakek} atau ${K.nenek.toLowerCase()}`) + t;
+    return k === 3 ? K.buyut : 'Leluhur';
   }
-  if (k === 0) return spouse ? (d === 1 ? 'Menantu' : 'Kerabat') : ['', 'Anak', 'Cucu', 'Cicit'][d] || 'Keturunan';
-  if (k === 1 && d === 1) return spouse ? 'Ipar' : r.old == null ? 'Saudara' : r.old ? 'Kakak' : 'Adik';
-  if (k === 1) return spouse || d > 2 ? 'Kerabat' : 'Keponakan';
-  if (k === 2 && d === 1) {
-    if (!jw || r.old == null || !g) return by(g, 'Paman', 'Bibi', 'Paman atau bibi');
-    return r.old ? by(g, 'Pakde', 'Bude') : by(g, 'Paklik', 'Bulik');
+  if (k === 0) return spouse ? (d === 1 ? K.menantu : 'Kerabat') : ['', K.anak, K.cucu, K.cicit][d] || 'Keturunan';
+  if (k === 1 && d === 1) return spouse ? K.ipar : r.old == null ? 'Saudara' : r.old ? by(g, K.kakakL, K.kakakP, 'Kakak') : K.adik;
+  if (k === 1) return spouse || d > 2 ? 'Kerabat' : K.keponakan;
+  if (k === 2 && d === 1) { // yang lebih tua dan lebih muda dari orang tua bisa punya sebutan berbeda
+    const L = r.old == null ? (K.pamanTua === K.pamanMuda ? K.pamanTua : 'Paman') : r.old ? K.pamanTua : K.pamanMuda, P = r.old == null ? (K.bibiTua === K.bibiMuda ? K.bibiTua : 'Bibi') : r.old ? K.bibiTua : K.bibiMuda;
+    return by(g, L, P, `${L} atau ${P.toLowerCase()}`);
   }
-  return k === 2 && d === 2 && !spouse ? 'Sepupu' : 'Kerabat';
+  return k === 2 && d === 2 && !spouse ? K.sepupu : 'Kerabat';
 }
 const relCache = new WeakMap();
 export function rel(st, id) {
@@ -62,7 +62,7 @@ export function rel(st, id) {
   return c[id] || (c[id] = relRaw(st, id));
 }
 function relRaw(st, id) {
-  const me = st.me, p = st.people[id]; if (!me || !p) return '';
+  const me = st.me, p = st.people[id], K = kataOf(st.set); if (!me || !p) return '';
   const withAge = r => ({ ...r, old: r.mine && r.theirs ? older(st.people[r.theirs], st.people[r.mine]) : null });
   const r = blood(st, me, id); if (r) return label(st, withAge(r), p.g, false);
   let best = null;
@@ -70,15 +70,20 @@ function relRaw(st, id) {
   if (best) return label(st, withAge(best), p.g, true);
   for (const w of partners(st, me)) {
     const x = blood(st, w, id); if (!x) continue;
-    if (x.d === 0 && x.k === 1) return by(p.g, 'Bapak mertua', 'Ibu mertua', 'Mertua');
-    if (x.d === 0 && x.k === 2) return by(p.g, 'Kakek', 'Nenek', 'Kakek atau nenek') + ' ' + by(st.people[w].g, 'suami', 'istri', 'pasangan');
-    if (x.k === 1 && x.d === 1) return 'Ipar';
-    if (x.k === 1 && x.d === 2) return 'Keponakan';
+    if (x.d === 0 && x.k === 1) return by(p.g, K.mertuaL, K.mertuaP, 'Mertua');
+    if (x.d === 0 && x.k === 2) return by(p.g, K.kakek, K.nenek, 'Kakek atau nenek') + ' ' + by(st.people[w].g, 'suami', 'istri', 'pasangan');
+    if (x.k === 1 && x.d === 1) return K.ipar;
+    if (x.k === 1 && x.d === 2) return K.keponakan;
     return 'Kerabat ' + by(st.people[w].g, 'suami', 'istri', 'pasangan');
   }
-  for (const k of kids(st, id)) for (const w of partners(st, k.id)) { const x = blood(st, me, w); if (x && x.k === 0 && x.d === 1) return 'Besan'; }
+  for (const k of kids(st, id)) for (const w of partners(st, k.id)) { const x = blood(st, me, w); if (x && x.k === 0 && x.d === 1) return K.besan; }
   return 'Kerabat';
 }
+
+// Sebutan `id` dilihat dari orang lain (halaman detail)
+export function relTo(st, from, id) { return rel(viewOf(st, from), id); }
+const views = new WeakMap();
+function viewOf(st, me) { let c = views.get(st); if (!c) views.set(st, (c = {})); return c[me] || (c[me] = { ...st, me }); }
 
 /* ---------- Trah: satu pohon keturunan dari satu pasangan leluhur ---------- */
 function groupHead(st, id) { // wakil dari pasangan paling atas
@@ -100,7 +105,7 @@ export function roots(st) {
   return [...r];
 }
 export const rootOf = st => climb(st, st.view && st.people[st.view] ? st.view : st.me);
-export const trahName = (st, id) => 'Trah ' + shortName(st.people[id].n);
+export const trahName = (st, id) => 'Trah ' + nick(st.people[id]);
 export function units(st, root) { // tiap unit: satu orang sedarah + pasangannya
   const out = {}, order = [];
   const walk = (id, p, g) => {
@@ -116,7 +121,7 @@ export const unitOf = (U, id) => (U.map[id] ? id : U.order.find(k => U.map[k].sp
 /* ---------- Mengubah data ---------- */
 export const KINDS = ['Orang tua', 'Pasangan', 'Anak', 'Saudara'];
 export function whyNot(st, id, kind) {
-  const n = shortName(st.people[id].n);
+  const n = nick(st.people[id]);
   if (kind === 'Orang tua' && parents(st, id).length > 1) return `Orang tua ${n} sudah lengkap.`;
   if (kind === 'Saudara' && !st.people[id].pu) return `Isi orang tua ${n} dulu, baru saudaranya.`;
   return '';
@@ -170,7 +175,7 @@ export function age(p) {
 export function lifeOf(st, id) {
   const p = st.people[id], l = [];
   if (p.b?.y) l.push({ k: 'b', y: p.b.y, o: dnum(p.b), t: 'Lahir' + (p.pl ? ' di ' + p.pl : ''), x: dayMonth(p.b), who: [id] });
-  for (const u of unionsOf(st, id)) if (u.y && other(u, id)) l.push({ k: 'w' + u.id, y: u.y, o: u.y * 10000, t: 'Menikah dengan ' + shortName(st.people[other(u, id)].n), x: '', who: [u.a, u.b] });
+  for (const u of unionsOf(st, id)) if (u.y && other(u, id)) l.push({ k: 'w' + u.id, y: u.y, o: u.y * 10000, t: 'Menikah dengan ' + nick(st.people[other(u, id)]), x: '', who: [u.a, u.b] });
   for (const s of p.s) l.push({ k: s.id, y: s.y, o: s.y * 10000 + 1, t: s.t, x: s.x || '', who: [id], story: s });
   if (p.dead && p.d?.y) { const a = age(p); l.push({ k: 'd', y: p.d.y, o: dnum(p.d) + 0.5, t: a == null ? 'Wafat' : `Wafat di usia ${a} tahun`, x: dayMonth(p.d), who: [id] }); }
   return l.sort((a, b) => a.o - b.o);
@@ -179,9 +184,9 @@ export function history(st) {
   const l = [], seen = new Set();
   for (const p of Object.values(st.people)) for (const e of lifeOf(st, p.id)) {
     const key = e.k[0] === 'w' ? e.k : p.id + e.k; if (seen.has(key)) continue; seen.add(key);
-    const n = shortName(p.n);
+    const n = nick(p);
     if (e.k === 'b') l.push({ ...e, key, t: n + ' lahir', x: [e.x, p.pl].filter(Boolean).join(', ') });
-    else if (e.k === 'd') { const a = age(p); l.push({ ...e, key, t: n + ' wafat', x: a == null ? e.x : `Usia ${a} tahun` }); } else if (e.k[0] === 'w') l.push({ ...e, key, t: `${shortName(st.people[e.who[0]].n)} & ${shortName(st.people[e.who[1]].n)} menikah` });
+    else if (e.k === 'd') { const a = age(p); l.push({ ...e, key, t: n + ' wafat', x: a == null ? e.x : `Usia ${a} tahun` }); } else if (e.k[0] === 'w') l.push({ ...e, key, t: `${nick(st.people[e.who[0]])} & ${nick(st.people[e.who[1]])} menikah` });
     else l.push({ ...e, key });
   }
   return l.sort((a, b) => a.o - b.o);
@@ -195,6 +200,6 @@ export function parseBackup(text) {
   const people = {}, unions = {}, str = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
   const date = b => (b && Number.isInteger(b.y) ? { y: b.y, m: Number.isInteger(b.m) ? b.m : null, d: Number.isInteger(b.d) ? b.d : null } : null);
   for (const [id, u] of Object.entries(s.unions)) unions[id] = { id, a: s.people[u.a] ? u.a : null, b: s.people[u.b] ? u.b : null, y: Number.isInteger(u.y) ? u.y : null };
-  for (const [id, p] of Object.entries(s.people)) people[id] = { id, n: str(p.n, 60) || '?', g: p.g === 'L' || p.g === 'P' ? p.g : null, b: date(p.b), dead: !!p.dead, d: date(p.d), pl: str(p.pl, 60), ph: typeof p.ph === 'string' && p.ph.startsWith('data:image/') ? p.ph : null, pu: unions[p.pu] ? p.pu : null, s: (Array.isArray(p.s) ? p.s : []).filter(x => x && Number.isInteger(x.y) && x.t).map(x => ({ id: String(x.id || newId()), y: x.y, t: str(x.t, 120), x: str(x.x, 600) })), at: +p.at || 0 };
+  for (const [id, p] of Object.entries(s.people)) people[id] = { id, n: str(p.n, 60) || '?', ...(p.k ? { k: str(p.k, 24) } : {}), g: p.g === 'L' || p.g === 'P' ? p.g : null, b: date(p.b), dead: !!p.dead, d: date(p.d), pl: str(p.pl, 60), ph: typeof p.ph === 'string' && p.ph.startsWith('data:image/') ? p.ph : null, pu: unions[p.pu] ? p.pu : null, s: (Array.isArray(p.s) ? p.s : []).filter(x => x && Number.isInteger(x.y) && x.t).map(x => ({ id: String(x.id || newId()), y: x.y, t: str(x.t, 120), x: str(x.x, 600) })), at: +p.at || 0 };
   return { ...emptyState(), me: s.me, view: people[s.view] ? s.view : null, people, unions, set: { ...emptyState().set, ...(s.set || {}) } };
 }
