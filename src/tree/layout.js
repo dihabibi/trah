@@ -2,6 +2,7 @@
 import { textWidth } from '../data/metrics';
 import { elder, rel, nick, unitOf } from '../data/kin';
 import { cfg } from '../ui/cfg';
+import { layoutAll } from './gabung';
 
 export const pairW = (n, s) => s * (1 + 0.84 * n);
 export const names = (st, u, short) => {
@@ -11,12 +12,13 @@ export const names = (st, u, short) => {
 const years = p => (p.b?.y ? (p.dead ? `${p.b.y} – ${p.d?.y || '?'}` : String(p.b.y)) : p.dead && p.d?.y ? `wafat ${p.d.y}` : '');
 // Keterangan di bawah nama: sebutan, tahun, atau dua-duanya (pengaturan st.set.ket)
 export const labels = (st, u, short) => {
-  const ket = st.set.ket || 'sebutan', a = rel(st, u.id), s = short || !u.sp.length ? a : a + ' dan ' + rel(st, u.sp[0]).toLowerCase();
+  const ket = st.set.ket || 'sebutan', a = rel(st, u.id), b = !short && u.sp.length ? rel(st, u.sp[0]) : '', s = !b || b === a ? a : a + ' dan ' + b.toLowerCase();
   const y = (short ? [u.id] : [u.id, ...u.sp.slice(0, 1)]).map(i => years(st.people[i])).filter(Boolean).join(' & ');
   return ket === 'tahun' ? [y || s] : ket === 'dua' && y ? [s, y] : [s];
 };
 
 export function layout(st, U, { box, wide, fold }) {
+  if (U.all) return layoutAll(st, U, { box, fold });
   let kmax = 1.12; // batas pembesaran nama saat dizoom jauh, supaya tidak menabrak kolom sebelah
   const T = {}, W = box.r - box.l, BH = box.b - box.t, cx = (box.l + box.r) / 2, focus = unitOf(U, st.me) || U.order[0], ts = cfg.ts, two = st.set.ket === 'dua' ? 2 : 1;
   const kidsOf = id => (wide && fold && fold.has(id) ? [] : U.map[id].kids), textH = (f, r, n = two) => f * 1.2 + r * 1.35 * n;
@@ -67,7 +69,7 @@ export function layout(st, U, { box, wide, fold }) {
   const ext = { l: Math.min(...v.map(left)), t: Math.min(...v.map(t => t.y - t.s / 2)), r: Math.max(...v.map(t => left(t) + Math.max(t.p, t.w))), b: Math.max(...v.map(t => t.y + t.s / 2 + 8 + t.th)) };
   const F = T[focus], count = {}; // jumlah orang di bawah tiap unit, untuk tanda lipat
   for (let i = U.order.length - 1; i >= 0; i--) { const u = U.map[U.order[i]]; count[u.id] = u.kids.reduce((a, k) => a + count[k] + 1 + U.map[k].sp.length, 0); }
-  return { T, ext, gold, focus, box, side: wide ? 1 : 0, count, kmax, c: [wide ? F.x : cx, F.y] };
+  return { T, ext, gold, focus, box, side: wide ? 1 : 0, count, kmax, pan: wide ? 1 : 0, c: [wide ? F.x : cx, F.y] };
 }
 
 /* ---------- Geser dan zoom: layar = z * posisi + p ---------- */

@@ -11,11 +11,12 @@ import { emptyState, newId, parseBackup, partners, rapi, rebase, rootOf, roots, 
 import { guessGender } from './src/data/gender';
 import { closeLayers, layerCount, openLayer } from './src/ui/back';
 import { readBackup, saveBackup } from './src/ui/backup';
-import { Avatar, Beat, CLIP, Depth, Flight, Flip, Grow, Hide, Icon, IconBtn, LeaveCtx, originOf, Page, Press, Reveal, Rise, spring, Swap, T, Toast, to, Turn, Ready } from './src/ui/kit';
+import { Avatar, Beat, CLIP, Depth, Flight, Flip, Grow, Hide, Icon, IconBtn, LeaveCtx, originOf, Page, Press, Reveal, Rise, spring, Swap, T, Toast, to, Turn, Ready, Toggle } from './src/ui/kit';
 import { cfg, SPEED, wait } from './src/ui/cfg';
 import { askSense, canSense, useFrame } from './src/ui/frame';
 import { layout } from './src/tree/layout';
 import Tree from './src/tree/Tree';
+import { unitsAll } from './src/tree/gabung';
 import Start from './src/screens/Start';
 import Detail from './src/screens/Detail';
 import PersonForm from './src/screens/PersonForm';
@@ -76,6 +77,9 @@ function Search({ on, set, q, setQ, max }) {
   );
 }
 
+// Pohon yang ditampilkan: satu trah saja, atau semua trah yang disambung ke trah pilihan
+const plan = s => (s.set.gabung && roots(s).length > 1 ? unitsAll(s, rootOf(s)) : units(s, rootOf(s)));
+
 function Main({ pal, msg, F, off0 }) {
   const { st: raw, update, tree, local } = useStore(), C = useC(), W = F.w, H = F.h, kind = W >= 900 && H >= 560 ? 'desk' : W > H && H < 560 ? 'land' : 'port';
   const [tab, setTab] = useState('tree'), [visit, setVisit] = useState({}), [all, setAll] = useState(false), [search, setSearch] = useState(false), [q, setQ] = useState(''), [birth, setBirth] = useState(null), [starting, setStarting] = useState(!raw.me && !tree);
@@ -87,12 +91,12 @@ function Main({ pal, msg, F, off0 }) {
   // Belum ada "kamu" = pohonnya belum terisi. tamu: anggota yang belum ditunjuk di pohon, jadi pohonnya dilihat dari pemiliknya.
   const has = !!(raw.me && raw.people[raw.me]), guest = !!tree && raw.me !== tree.person_id, st = useMemo(() => (!has ? { ...raw, me: null } : guest ? { ...raw, tamu: nick(raw.people[raw.me]) } : raw), [raw, has, guest]);
   const live = dets.filter(d => !d.closing), det = live[live.length - 1], panel = kind === 'desk' && !!det, away = kind !== 'desk' && !!det;
-  const root = st.me ? rootOf(st) : null, U = useMemo(() => (root ? units(st, root) : null), [st, root]), rs = useMemo(() => (st.me ? roots(st) : []), [st]), wide = kind !== 'port' || all || W >= 640, look = id => setFocus(f => ({ id, n: f.n + 1 }));
+  const root = st.me ? rootOf(st) : null, rs = useMemo(() => (st.me ? roots(st) : []), [st]), gab = !!st.set.gabung && rs.length > 1, U = useMemo(() => (root ? plan(st) : null), [st, root]), wide = kind !== 'port' || all || gab || W >= 640, look = id => setFocus(f => ({ id, n: f.n + 1 }));
   const lay = useMemo(() => {
     if (!U) return null;
     const r = W - 44 - (panel ? PANEL : 0), box = kind === 'desk' ? { l: 44, t: bare ? 24 : 96, r, b: H - 20 } : kind === 'land' ? { l: bare ? 28 : 138, t: 8, r: W - 84, b: H - 8 } : { l: 22, t: bare ? 24 : 70, r: W - 22, b: H - (bare ? 24 : 92) };
     // Tombol zoom: di sisi yang tidak ada orangnya. Kalau dua-duanya terisi, pohon dinaikkan dan tombolnya rebah di bawahnya.
-    const L = layout(st, U, { box, wide, fold }), low = kind === 'desk' ? 28 : bare ? 24 : 92, long = 44 * ((F.phone ? 1 : 0) + (L.side ? 2 : 0) + 1), rr = kind === 'desk' ? 40 + (panel ? PANEL : 0) : 25;
+    const L = layout(st, U, { box, wide, fold }), low = kind === 'desk' ? 28 : bare ? 24 : 92, long = 44 * ((F.phone ? 1 : 0) + (L.pan ? 2 : 0) + 1), rr = kind === 'desk' ? 40 + (panel ? PANEL : 0) : 25;
     const hits = x => Object.values(L.T).some(o => { if (!o.op) return false; const po = Math.max(0, -(o.tx + o.s / 2)), l = o.x - o.s / 2 - po, r = l + Math.max(o.p + po, o.w + Math.max(0, o.tx + o.s / 2)), t = o.y - o.s / 2; return l < x + 50 && r > x - 6 && t < H - low + 4 && t + o.s + 8 + o.th > H - low - long - 6; });
     const pill = !hits(W - rr - 44) ? { right: rr } : kind !== 'land' && !hits(kind === 'desk' ? 40 : 20) ? { left: kind === 'desk' ? 40 : 20 } : kind === 'port' ? { right: rr, flat: true } : { right: rr };
     return { ...(pill.flat ? layout(st, U, { box: { ...box, b: box.b - 50 }, wide, fold }) : L), kind, pill: { ...pill, bottom: low } };
@@ -144,10 +148,10 @@ function Main({ pal, msg, F, off0 }) {
     }));
   };
   const saved = (s, id, isNew, o) => {
-    const nU = units(s, rootOf(s)); if (!unitOf(nU, id)) s = { ...s, view: id }; // orangnya ada di trah lain, jadi pindah ke sana
+    const nU = plan(s); if (!unitOf(nU, id)) s = { ...s, view: id }; // orangnya ada di trah lain, jadi pindah ke sana
     put(s); if (isNew) setDets([]); closeLayers(isNew ? layerCount() : 1); if (!isNew) { // dari halaman orangnya: bulatannya kembali ke foto di sana
       const p = s.people[id], ok = () => setToast({ t: 'Perubahan disimpan' }); if (o) launch('orang', id, p, o, f => originOf(hero, q => f(q && { x: q.x - off0.x, y: q.y - off0.y, s: p.ph ? 2 * q.r : 110, tone: spouse(id) ? 'sp' : 0 })), ok, !p.ph); else ok(); return; }
-    if (tab !== 'tree') go('tree'); const n2 = units(s, rootOf(s)), un = unitOf(n2, id); show(n2, un); if (un && !wide && !layout(s, n2, { box: lay.box, wide }).T[un].op) setAll(true);
+    if (tab !== 'tree') go('tree'); const n2 = plan(s), un = unitOf(n2, id); show(n2, un); if (un && !wide && !layout(s, n2, { box: lay.box, wide }).T[un].op) setAll(true);
     const land = () => { setPulse(id); setToast({ t: `${nick(s.people[id])} masuk ke pohon keluarga` }); setTimeout(() => setPulse(p => (p === id ? null : p)), 3000); };
     if (o) { look(un); launch('pohon', id, s.people[id], o, f => f(spots.current && spots.current(id)), land); } else wait(420, () => { look(un); land(); });
   };
@@ -186,14 +190,14 @@ function Main({ pal, msg, F, off0 }) {
           {kind === 'desk' && <Rise d={late(1000)} y={-40}>{nav}</Rise>}
         </View>
         <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', top: kind === 'desk' ? 20 : 10, height: 48, flexDirection: 'row', alignItems: 'center', gap: kind === 'desk' ? 12 : 0 }, sTop]}>
-          <Rise d={late(950)} y={-40} style={{ flexDirection: 'row' }}>{small && tab === 'tree' && !search && U.order.length > 1 && <Ready n="full" d={320}><Flip k={all}><IconBtn n={all ? 'fit' : 'full'} label={all ? 'Tampilkan garis langsung' : 'Tampilkan seluruh pohon'} onPress={() => setAll(a => !a)} /></Flip></Ready>}{tab !== 'more' && <Search on={search} set={setSearch} q={q} setQ={setQ} max={small ? W - 24 : 300} />}</Rise>
+          <Rise d={late(950)} y={-40} style={{ flexDirection: 'row' }}>{small && tab === 'tree' && !search && U.order.length > 1 && <Ready n="full" d={320}><Flip k={all || gab}><IconBtn n={all || gab ? 'fit' : 'full'} label={all || gab ? 'Tampilkan garis langsung' : 'Tampilkan seluruh pohon'} onPress={() => { if (gab) { setAll(false); setFold(new Set()); opt({ gabung: false }); } else setAll(a => !a); }} /></Flip></Ready>}{tab !== 'more' && <Search on={search} set={setSearch} q={q} setQ={setQ} max={small ? W - 24 : 300} />}</Rise>
           {kind === 'desk' && can && <Rise d={late(1050)} y={-40}>{plusBtn}</Rise>}
         </Animated.View>
       </Hide>
       {kind === 'port' && <Hide off={noMenu} y={110} style={{ position: 'absolute', zIndex: 7, left: 16, right: 16, bottom: 16, alignItems: 'center' }}><Rise d={late(980)} y={90} style={{ flexDirection: 'row', gap: 10, width: '100%', maxWidth: 460 }}>{nav}{can && plusBtn}</Rise></Hide>}
       {kind === 'land' && <Hide off={noMenu} x={-140} style={{ position: 'absolute', zIndex: 7, left: 10, top: 74 }}><Rise d={late(980)} y={0} x={-90}>{nav}</Rise></Hide>}
       {kind === 'land' && can && <Hide off={noMenu} y={110} style={{ position: 'absolute', zIndex: 7, right: 16, bottom: 16 }}><Rise d={late(980)} y={90}>{plusBtn}</Rise></Hide>}
-      {menuUp && <LeaveCtx.Provider value={!menu}><Pressable accessibilityLabel="Tutup" pointerEvents={menu ? 'auto' : 'none'} onPress={() => setMenu(false)} style={[StyleSheet.absoluteFill, { zIndex: 8, cursor: 'auto' }]}><Grow at="left top" from={0.7} style={{ position: 'absolute', left: kind === 'desk' ? 30 : 12, top: kind === 'desk' ? 72 : 62, width: 290, maxHeight: H - 90, backgroundColor: C.surf, borderRadius: 24, padding: 8, boxShadow: `0 0 0 1px ${C.line}, 0 24px 60px rgba(20,30,70,0.18)` }}><ScrollView>{rs.map((r, k) => <Rise key={r} d={k * 40} y={12} ms={420}><Pressable role="menuitem" onPress={() => view(r)} style={{ padding: 13, borderRadius: 17, backgroundColor: r === root ? C.soft : 'transparent' }}><T w={6}>{trahName(st, r)}</T><T s={14} c={C.grey}>{`${units(st, r).order.reduce((a, x) => a + 1 + partners(st, x).length, 0)} orang`}</T></Pressable></Rise>)}</ScrollView></Grow></Pressable></LeaveCtx.Provider>}
+      {menuUp && <LeaveCtx.Provider value={!menu}><Pressable accessibilityLabel="Tutup" pointerEvents={menu ? 'auto' : 'none'} onPress={() => setMenu(false)} style={[StyleSheet.absoluteFill, { zIndex: 8, cursor: 'auto' }]}><Grow at="left top" from={0.7} style={{ position: 'absolute', left: kind === 'desk' ? 30 : 12, top: kind === 'desk' ? 72 : 62, width: 290, maxHeight: H - 90, backgroundColor: C.surf, borderRadius: 24, padding: 8, boxShadow: `0 0 0 1px ${C.line}, 0 24px 60px rgba(20,30,70,0.18)` }}><ScrollView><T s={14} c={C.grey} style={{ paddingHorizontal: 13, paddingTop: 8, paddingBottom: 6 }}>Pohon dimulai dari</T>{rs.map((r, k) => <Rise key={r} d={k * 40} y={12} ms={420}><Pressable role="menuitem" onPress={() => view(r)} style={{ padding: 13, borderRadius: 17, backgroundColor: r === root ? C.soft : 'transparent' }}><T w={6}>{trahName(st, r)}</T><T s={14} c={C.grey}>{`${units(st, r).order.reduce((a, x) => a + 1 + partners(st, x).length, 0)} orang`}</T></Pressable></Rise>)}<View style={{ height: 1, backgroundColor: C.line, marginHorizontal: 13, marginVertical: 8 }} /><Rise d={rs.length * 40} y={12} ms={420}><View style={{ paddingHorizontal: 13, paddingBottom: 10 }}><Toggle t="Gabung semua trah" on={gab} onChange={v => { setFold(new Set()); if (!v) setAll(true); opt({ gabung: v }); wait(260, () => setMenu(false)); }} /><T s={14} c={C.grey}>Trah lain ikut tampil sebagai cabang di pohon yang sama.</T></View></Rise></ScrollView></Grow></Pressable></LeaveCtx.Provider>}
     </>
   );
   const vert = kind === 'land', panelBox = kind === 'desk' ? { position: 'absolute', right: 0, top: 0, bottom: 0, width: PANEL } : StyleSheet.absoluteFill, dsz = { w: kind === 'desk' ? PANEL : W, h: H };

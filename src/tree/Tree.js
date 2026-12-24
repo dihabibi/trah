@@ -22,26 +22,26 @@ function at(g, id, t) {
   for (let i = 0; i < b.length; i++) r.push(a[i] + (b[i] - a[i]) * e);
   return r;
 }
-function line(p, c, m, ring) { // garis lengkung: tegak (m = 0) sampai menyamping (m = 1)
+function line(p, c, m, ring, n = 0, off = 0) { // n: foto ke berapa di pasangan itu, off: jalur garis sambungan // garis lengkung: tegak (m = 0) sampai menyamping (m = 1)
   'worklet';
   const L = (a, b) => a + (b - a) * m, left = p[0] - p[2] / 2, g = ring ? 8 : 4;
-  const px = left + p[7] / 2, pb = p[1] + p[6] + p[9] + 5, cy = c[1] - c[2] / 2 - g, mid = (pb + cy) / 2;
+  const px = left + p[7] / 2, pb = p[1] + p[6] + p[9] + 5, cy = c[1] - c[2] / 2 - g, mid = (pb + cy) / 2 + off, kx = c[0] + 0.84 * c[2] * n;
   const ex = left + p[7] + 5, q = Math.max(ex, left + p[8] + 6), cx = c[0] - c[2] / 2 - g, mx = (q + cx) / 2;
-  return `M${L(px, ex)} ${L(pb, p[1])}L${L(px, q)} ${L(pb, p[1])}C${L(px, mx)} ${L(mid + 4, p[1])} ${L(c[0], mx)} ${L(mid - 4, c[1])} ${L(c[0], cx)} ${L(cy, c[1])}`;
+  return `M${L(px, ex)} ${L(pb, p[1])}L${L(px, q)} ${L(pb, p[1])}C${L(px, mx)} ${L(mid + 4, p[1])} ${L(kx, mx)} ${L(mid - 4, c[1])} ${L(kx, cx)} ${L(cy, c[1])}`;
 }
 // Berhenti lembut setelah digeser atau dicubit
 function to2(v) { 'worklet'; return withTiming(v, { duration: 520, easing: OUT, reduceMotion: ReduceMotion.Never }); }
 // Saat dizoom jauh, nama dibesarkan dan keterangan disembunyikan supaya tetap terbaca
 const nameK = (z, max) => { 'worklet'; return 1 + (max - 1) * Math.max(0, Math.min(1, (0.8 - z) / 0.3)); };
 
-const Line = memo(function Line({ id, p, gold, ring, g, t, m, dim }) {
+const Line = memo(function Line({ id, p, gold, ring, g, t, m, dim, n, off, dash }) {
   const C = useC(), d = useSharedValue(1);
   useEffect(() => { d.value = to(dim ? 0.18 : 1, 350); }, [dim]);
   const a = useAnimatedProps(() => {
     const A = at(g.value, p, t.value), B = at(g.value, id, t.value); if (!A || !B) return { d: 'M0 0', strokeOpacity: 0 };
-    return { d: line(A, B, m.value, ring), strokeOpacity: Math.min(A[4], B[4]) * d.value };
-  }, [id, p, ring]);
-  return <APath animatedProps={a} fill="none" stroke={gold ? C.acc : C.conn} strokeWidth={gold ? 2.2 : 1.5} strokeLinecap="round" />;
+    return { d: line(A, B, m.value, ring, n, off), strokeOpacity: Math.min(A[4], B[4]) * d.value };
+  }, [id, p, ring, n, off]);
+  return <APath animatedProps={a} fill="none" stroke={gold || dash ? C.acc : C.conn} strokeWidth={gold ? 2.2 : 1.5} strokeDasharray={dash ? [1, 6] : undefined} strokeLinecap="round" />;
 });
 
 function Pulse({ s }) {
@@ -53,7 +53,7 @@ function Pulse({ s }) {
 }
 
 const Unit = memo(function Unit({ u, o, st, g, t, z, kmax, dim, hide, pulse, tone, knob, onTap, onFold }) {
-  const C = useC(), refs = useRef({}), d = useSharedValue(1), n = u.sp.length, po = Math.max(0, -(o.tx + o.s / 2)), W = Math.max(o.p + po, o.w + Math.max(0, o.tx + o.s / 2)) + (knob ? 44 : 0), H = o.s + 8 + o.th + 4;
+  const C = useC(), refs = useRef({}), d = useSharedValue(1), n = u.sp.length, po = Math.max(0, -(o.tx + o.s / 2)), W = Math.max(o.p + po, o.w + Math.max(0, o.tx + o.s / 2)) + (knob && !knob.low ? 44 : 0), H = o.s + 8 + o.th + (knob && knob.low ? 36 : 4);
   useEffect(() => { d.value = to(dim ? 0.16 : 1, 350); }, [dim]);
   const nw = hide === u.id, nm = useSharedValue(nw ? 0 : 1); useEffect(() => { nm.value = nw ? 0 : to(1, 420); }, [nw]); const nmst = useAnimatedStyle(() => ({ opacity: nm.value })); // orang yang bulatannya masih terbang ke sini
   const wrap = useAnimatedStyle(() => { const v = at(g.value, u.id, t.value) || [o.x, o.y, o.s, o.f, 0]; return { opacity: v[4] * d.value, transform: [{ translateX: O + v[0] - o.s / 2 - po }, { translateY: O + v[1] - o.s / 2 }] }; }, [o, po]);
@@ -72,7 +72,8 @@ const Unit = memo(function Unit({ u, o, st, g, t, z, kmax, dim, hide, pulse, ton
         <T d raw s={o.f} numberOfLines={1} style={{ lineHeight: o.f * 1.36, marginTop: -o.f * 0.08, marginBottom: -o.f * 0.08, textAlign: o.al ? 'center' : 'left' }}>{o.n}</T>
         <Animated.View style={sub}>{o.l.map((l, i) => <T key={i} raw s={o.r} c={C.grey} numberOfLines={1} style={{ lineHeight: o.r * 1.35, textAlign: o.al ? 'center' : 'left' }}>{l}</T>)}</Animated.View></Animated.View>
       </Animated.View>
-      {knob && <Grow d={760} from={0.2} style={{ position: 'absolute', left: po + o.p - 2, top: o.s / 2 - 22 }}><Press scale={0.85} accessibilityLabel={knob.on ? `Buka ${knob.n} orang di bawah ${o.n}` : `Lipat cabang ${o.n}`} onPress={() => onFold(u.id)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+      {!!u.tag && <Rise d={620} y={8} style={{ position: 'absolute', left: po + o.p / 2 - 100, width: 200, top: -28, alignItems: 'center', pointerEvents: 'none' }}><T w={6} s={14} c={C.acct} numberOfLines={1}>{u.tag}</T></Rise>}
+      {knob && <Grow d={760} from={0.2} style={{ position: 'absolute', ...(knob.low ? { left: po + o.p / 2 - 22, top: o.s + 8 + o.th - 8 } : { left: po + o.p - 2, top: o.s / 2 - 22 }) }}><Press scale={0.85} accessibilityLabel={knob.on ? `Buka ${knob.n} orang di bawah ${o.n}` : `Lipat cabang ${o.n}`} onPress={() => onFold(u.id)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
         {knob.on ? <Grow from={0.2} style={{ minWidth: 32, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: C.btn, alignItems: 'center', justifyContent: 'center' }}><T raw w={6} s={13} c={C.btnt} style={{ lineHeight: 17 }}>{'+' + knob.n}</T></Grow> : <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: C.bg, borderWidth: 2, borderColor: knob.gold ? C.acc : C.conn }} />}
       </Press></Grow>}
     </Animated.View>
@@ -124,8 +125,8 @@ export default function Tree({ st, U, lay, birth, focus, focusN, dimmed, pulse, 
     g.value = { F, T: TT, D, total, dur }; cancelAnimation(t); t.value = 0; t.value = withTiming(1, { duration: total, easing: Easing.linear, reduceMotion: ReduceMotion.Never });
     if (p && !start) m.value = to(lay.side, 860); else m.value = lay.side;
     L.value = { ext: lay.ext, box: lay.box, c: lay.c };
-    const fz = fitZoom(lay), key = [lay.side, U.order[0], lay.kind, st.set.ket, cfg.ts].join('|'), fresh = !p || p.key !== key, moved = p && p.focusN !== focusN; zmin.value = Math.max(0.16, Math.min(0.5, fz * 0.92));
-    const first = lay.side ? Math.max(0.42, fz) : fz > 0.6 ? fz : 1, rest = !fresh && Math.abs(view.current.z - home.current) < 0.03; // belum dizoom sendiri: ukurannya terus menyesuaikan isi pohon
+    const fz = fitZoom(lay), key = [lay.side, lay.all, U.order[0], lay.kind, st.set.ket, cfg.ts].join('|'), fresh = !p || p.key !== key, moved = p && p.focusN !== focusN; zmin.value = Math.max(0.16, Math.min(0.5, fz * 0.92));
+    const first = lay.pan ? Math.max(lay.all ? 0.66 : 0.42, fz) : fz > 0.6 ? fz : 1, rest = !fresh && Math.abs(view.current.z - home.current) < 0.03; // belum dizoom sendiri: ukurannya terus menyesuaikan isi pohon
     if (fresh || rest) home.current = first;
     if (start || fresh || moved || (rest && Math.abs(first - view.current.z) > 0.002)) {
       const zz = fresh || rest ? first : view.current.z, f = moved && lay.T[focus] ? [lay.T[focus].x, lay.T[focus].y] : lay.c, inside = fz === 1 && zz === 1, all = fz < 1 && zz <= fz + 0.002; // semua sudah kelihatan, jadi tidak perlu bergeser ke satu orang
@@ -181,16 +182,16 @@ export default function Tree({ st, U, lay, birth, focus, focusN, dimmed, pulse, 
         <View ref={el} style={[StyleSheet.absoluteFill, { overflow: CLIP, backgroundColor: C.bg }, web && { cursor: 'grab' }]} {...track}>
           <Pressable accessible={false} tabIndex={-1} aria-hidden onPress={blank} style={[StyleSheet.absoluteFill, web && { cursor: 'grab', outlineStyle: 'none' }]} />
           <Animated.View ref={world} pointerEvents="box-none" style={[{ position: 'absolute', left: -O, top: -O, width: O * 3, height: O * 3, transformOrigin: `${O}px ${O}px` }, wst]}>
-            <Svg pointerEvents="none" {...svg}>{lines.map(u => <Line key={u.id} id={u.id} p={u.p} gold={lay.gold.has(u.id)} ring={u.id === st.me} g={g} t={t} m={m} dim={!!dimmed} />)}</Svg>
+            <Svg pointerEvents="none" {...svg}>{lines.map(u => <Line key={u.id} id={u.id} p={u.p} gold={lay.gold.has(u.id)} ring={u.id === st.me} g={g} t={t} m={m} dim={!!dimmed} />)}{(lay.links || []).map(k => <Line key={'~' + k.x} id={k.u} p={k.p} n={k.i} off={k.off} dash ring={k.x === st.me} g={g} t={t} m={m} dim={!!dimmed} />)}</Svg>
             {alone && onAdd && <><Ghost d={1000} x={a.x} y={a.y - Math.min(190, a.y - lay.box.t - 40)} s={56} t="Orang tua" onPress={q => onAdd('Orang tua', q)} /><Ghost d={1120} x={a.x + 126} y={a.y} s={56} t="Pasangan" onPress={q => onAdd('Pasangan', q)} /><Ghost d={1240} x={a.x} y={a.y + Math.min(190, lay.box.b - a.y - 60)} s={56} t="Anak" onPress={q => onAdd('Anak', q)} /></>}
             {gone.map(x => <Unit key={'x' + x.u.id} u={x.u} o={x.o} kmax={1} st={x.st} g={g} t={t} z={z} tone={x.tone} onTap={() => {}} />)}
-            {list.map(u => <Unit key={u.id} u={u} o={lay.T[u.id]} kmax={lay.kmax} st={st} g={g} t={t} z={z} tone={tone(u)} hide={coming && (u.id === coming || u.sp.includes(coming)) ? coming : null} dim={!!dimmed && dimmed(u)} pulse={u.id === pulse || u.sp.includes(pulse) ? pulse : null} knob={lay.side && u.kids.length && U.order.length > 4 ? { on: fold.has(u.id), n: lay.count[u.id], gold: lay.gold.has(u.id) } : null} onTap={tap} onFold={foldIt} />)}
+            {list.map(u => <Unit key={u.id} u={u} o={lay.T[u.id]} kmax={lay.kmax} st={st} g={g} t={t} z={z} tone={tone(u)} hide={coming && (u.id === coming || u.sp.includes(coming)) ? coming : null} dim={!!dimmed && dimmed(u)} pulse={u.id === pulse || u.sp.includes(pulse) ? pulse : null} knob={lay.pan && u.kids.length && U.order.length > 4 ? { on: fold.has(u.id), n: lay.count[u.id], gold: lay.gold.has(u.id), low: !lay.side } : null} onTap={tap} onFold={foldIt} />)}
           </Animated.View>
         </View>
       </GestureDetector>
       {tools && <Hide off={!!tools.off} x={tools.left ? -70 : 70} style={{ position: 'absolute', bottom: tools.bottom, ...(tools.left ? { left: tools.left } : { right: tools.right }) }}><Rise d={birth ? 1300 : 300} y={0} x={tools.left ? -60 : 60}><View style={{ flexDirection: tools.flat ? 'row' : 'column', borderRadius: 22, backgroundColor: C.surf, boxShadow: `0 0 0 1px ${C.line}, 0 10px 30px rgba(20,30,70,0.10)` }}>
         {onTurn && <IconBtn n="turn" label="Putar layar" onPress={onTurn} />}
-        {(k => (tools.flat ? (lay.side || look.off) && k : <Expand open={!!(lay.side || look.off)} ms={420} bleed={0}>{k}</Expand>))(<><IconBtn n="plus" label="Perbesar" onPress={() => zoomTo(z.value * 1.35, mid[0], mid[1])} /><IconBtn n="minus" label="Perkecil" onPress={() => zoomTo(z.value / 1.35, mid[0], mid[1])} /></>)}
+        {(k => (tools.flat ? (lay.pan || look.off) && k : <Expand open={!!(lay.pan || look.off)} ms={420} bleed={0}>{k}</Expand>))(<><IconBtn n="plus" label="Perbesar" onPress={() => zoomTo(z.value * 1.35, mid[0], mid[1])} /><IconBtn n="minus" label="Perkecil" onPress={() => zoomTo(z.value / 1.35, mid[0], mid[1])} /></>)}
         <Flip k={look.far || fitZoom(lay) > 0.99}><IconBtn n={look.far || fitZoom(lay) > 0.99 ? 'me' : 'fitall'} label={look.far || fitZoom(lay) > 0.99 ? 'Kembali ke kamu' : 'Lihat semua'} onPress={() => (look.far || fitZoom(lay) > 0.99 ? toMe() : fitAll())} /></Flip>
       </View></Rise></Hide>}
     </View>

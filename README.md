@@ -14,7 +14,7 @@ Dibuat dengan React Native (Expo) dan React Native Web. Tanpa login, data tersim
 
 - `App.js`: tata letak, tab, lapisan detail dan form
 - `src/data/kin.js`: data orang dan pernikahan, sebutan otomatis (Pakde, Bulik, Ipar, dan seterusnya), trah, riwayat, cadangan
-- `src/tree/`: perhitungan posisi pohon dan animasinya
+- `src/tree/`: perhitungan posisi pohon dan animasinya. `gabung.js` menyusun semua trah dalam satu pohon
 - `src/data/nick.js`, `gender.js`, `kata.js`: tebakan panggilan, tebakan jenis kelamin, dan sebutan keluarga
 - `src/ui/kit.js`: tombol, kolom isian, pilihan
 - `src/ui/Order.js`: daftar urutan kakak-adik yang bisa diseret
