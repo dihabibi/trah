@@ -12,6 +12,8 @@ Dibuat dengan React Native (Expo) dan React Native Web. Tanpa login, data tersim
 
 ## Isi kode
 
+Penjelasan lengkapnya dalam bentuk video, 16 menit dengan daftar bab, ada di [branch `video`](https://github.com/dihabibi/trah/tree/video).
+
 - `App.js`: tata letak, tab, lapisan detail dan form
 - `src/data/kin.js`: data orang dan pernikahan, sebutan otomatis (Pakde, Bulik, Ipar, dan seterusnya), trah, riwayat, cadangan
 - `src/tree/`: perhitungan posisi pohon dan animasinya. `gabung.js` menyusun semua trah dalam satu pohon
