@@ -279,6 +279,64 @@ Kalau empat hal ini jalan, link-nya aman dibagikan ke yang lain.
 
 ---
 
+## G. Email kalau ada yang minta izin (boleh dilewati)
+
+Tanpa bagian ini, permintaan baru cuma terlihat waktu kamu membuka Trah. Dengan bagian ini, kabarnya juga masuk ke emailmu, dan tombol di emailnya langsung membuka halaman untuk menjawab.
+
+Pengirim emailnya layanan gratis bernama Resend. Jatahnya 100 email per hari. Waktu yang dibutuhkan sekitar 10 menit.
+
+**23. Buat akun Resend**
+
+1. Buka https://resend.com/signup.
+2. Daftar dengan **email yang sama dengan akun Google yang kamu pakai di Trah**. Ini penting: tanpa domain sendiri, Resend cuma mau mengirim ke email pemilik akunnya.
+3. Buka email konfirmasi dari Resend, lalu ikuti link-nya.
+4. Kalau diminta menambah domain, lewati saja.
+
+**24. Buat kunci**
+
+1. Buka [halaman API Keys di Resend](https://resend.com/api-keys), lalu tekan **Create API Key**.
+2. Name: `Trah`.
+3. Permission: **Sending access**. Dengan begitu kuncinya cuma bisa mengirim email.
+4. Domain dibiarkan, lalu tekan **Add**.
+5. Salin kuncinya, diawali `re_`. Kunci ini **hanya ditampilkan sekali**. Kalau terlewat, hapus dan buat yang baru.
+
+Kunci ini rahasia. Jangan dikirim ke siapa pun, termasuk ke Claude, dan jangan ikut terfoto.
+
+**25. Jalankan berkas keempat**
+
+Caranya sama dengan langkah 5 sampai 8, dengan berkas [0004_email.sql](https://github.com/dihabibi/trah/blob/main/supabase/migrations/0004_email.sql) ([versi polos](https://raw.githubusercontent.com/dihabibi/trah/main/supabase/migrations/0004_email.sql)), sekitar 110 baris. Hasilnya harus `Success. No rows returned`.
+
+**26. Pasang kuncinya**
+
+Kosongkan kotak SQL Editor, tempel ini, ganti `KUNCI_RESEND` dengan kunci dari langkah 24, lalu tekan **Run**. Tanda kutipnya jangan ikut terhapus.
+
+```sql
+select public.mail_setup('KUNCI_RESEND');
+```
+
+Jawabannya harus diawali `Kunci tersimpan`, dan menyebut alamat emailmu.
+
+**27. Cek hasilnya**
+
+Tunggu sekitar 10 detik. Kosongkan kotaknya, tempel ini, lalu tekan **Run**:
+
+```sql
+select public.mail_status();
+```
+
+| Jawabannya berisi | Yang dilakukan |
+|---|---|
+| `terkirim` | Buka emailmu. Kalau adanya di Spam, tandai **Bukan spam** supaya berikutnya masuk kotak masuk |
+| `masih dikirim` | Tunggu sebentar, lalu jalankan lagi |
+| `harus sama dengan akun Google` | Email akun Resend berbeda dengan email di Trah. Ulangi langkah 23 dengan email yang benar |
+| `kuncinya salah` | Buat kunci baru di langkah 24, lalu ulangi langkah 26 |
+
+Terakhir, di daftar kueri SQL Editor, hapus kueri dari langkah 26, karena kuncinya tertulis di situ. Yang dipakai Trah tersimpan terenkripsi di tempat lain.
+
+Untuk berhenti mengirim email: `select public.mail_off();`
+
+---
+
 ## Yang perlu diingat dari paket gratis
 
 - **Proyek berhenti kalau seminggu hampir tidak dipakai.** Supabase mengirim email sebelum dan sesudahnya. Datanya tidak hilang. Untuk menyalakannya lagi, buka proyeknya di dashboard lalu tekan **Resume project**. Batas waktunya 1 tahun sejak berhenti. Selama proyek berhenti, Trah tetap bisa dipakai di perangkat masing-masing, dan perubahannya terkirim setelah proyeknya menyala.
@@ -301,5 +359,6 @@ Kalau empat hal ini jalan, link-nya aman dibagikan ke yang lain.
 | Setelah login mendarat di `localhost` atau halaman lain | Langkah 18 belum benar |
 | "Belum bisa tersambung" padahal internet lancar | Proyek sedang berhenti, tekan **Resume project** |
 | "Ada yang tidak beres." saat menekan Bagikan | Berkas SQL belum dijalankan semua |
+| Email permintaan izin tidak datang | Jalankan langkah 27, jawabannya menyebut sebabnya |
 
-Sumber: [login Google](https://supabase.com/docs/guides/auth/social-login/auth-google), [kunci API](https://supabase.com/docs/guides/getting-started/api-keys), [alamat kembali](https://supabase.com/docs/guides/auth/redirect-urls), [proyek berhenti](https://supabase.com/docs/guides/platform/free-project-pausing), [harga](https://supabase.com/pricing), [Google Auth Platform](https://support.google.com/cloud/answer/15544987), [status publikasi Google](https://support.google.com/cloud/answer/15549945), [client Google](https://support.google.com/cloud/answer/15549257).
+Sumber: [login Google](https://supabase.com/docs/guides/auth/social-login/auth-google), [kunci API](https://supabase.com/docs/guides/getting-started/api-keys), [alamat kembali](https://supabase.com/docs/guides/auth/redirect-urls), [proyek berhenti](https://supabase.com/docs/guides/platform/free-project-pausing), [harga](https://supabase.com/pricing), [Google Auth Platform](https://support.google.com/cloud/answer/15544987), [status publikasi Google](https://support.google.com/cloud/answer/15549945), [client Google](https://support.google.com/cloud/answer/15549257), [batas alamat Resend](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain), [kunci Resend](https://resend.com/docs/create-an-api-key).

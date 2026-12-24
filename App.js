@@ -27,9 +27,9 @@ import Join from './src/screens/Join';
 import Opening from './src/screens/Opening';
 import Share from './src/screens/Share';
 import Who from './src/screens/Who';
-import { dropInvite, inviteCode, useOnline } from './src/cloud/online';
+import { askedTree, dropAsked, dropInvite, inviteCode, useOnline } from './src/cloud/online';
 
-const web = Platform.OS === 'web', TABS = [['tree', 'Pohon'], ['hist', 'Riwayat'], ['more', 'Lainnya']], PANEL = 390, FLIGHT = 820, INVITE = inviteCode();
+const web = Platform.OS === 'web', TABS = [['tree', 'Pohon'], ['hist', 'Riwayat'], ['more', 'Lainnya']], PANEL = 390, FLIGHT = 820, INVITE = inviteCode(), ASKED = INVITE ? null : askedTree();
 
 export default function App() {
   const [fonts, err] = useFonts(FONTS), msg = useRef(null);
@@ -84,9 +84,9 @@ function Main({ pal, msg, F, off0 }) {
   const { st: raw, update, tree, local } = useStore(), C = useC(), W = F.w, H = F.h, kind = W >= 900 && H >= 560 ? 'desk' : W > H && H < 560 ? 'land' : 'port';
   const [tab, setTab] = useState('tree'), [visit, setVisit] = useState({}), [all, setAll] = useState(false), [search, setSearch] = useState(false), [q, setQ] = useState(''), [birth, setBirth] = useState(null), [starting, setStarting] = useState(!raw.me && !tree);
   const [dets, setDets] = useState([]), [form, setForm] = useState(null), [focus, setFocus] = useState({ id: null, n: 0 }), [fold, setFold] = useState(() => new Set()), [bare, setBare] = useState(false), [pulse, setPulse] = useState(null), [toast, setToast] = useState(null), [menu, setMenu] = useState(false), plus = useRef(), key = useRef(0);
-  const [pgs, setPgs] = useState([]), [code, setCode] = useState(INVITE), [codeOut, setCodeOut] = useState(false), acts = useRef({});
+  const [pgs, setPgs] = useState([]), [code, setCode] = useState(INVITE), [codeOut, setCodeOut] = useState(false), acts = useRef({}), asked = useRef(ASKED);
   const [fly, setFly] = useState(null), [coming, setComing] = useState(null), spots = useRef(null), hero = useRef(null); // bulatan yang sedang terbang setelah disimpan
-  const say = useCallback(m => setToast(m.ask ? { t: m.t, act: { t: 'Lihat', f: () => acts.current.openPage('bagi') } } : m), []), net = useOnline(say), can = net.can, own = net.own;
+  const say = useCallback(m => (m.ask && acts.current.sharing) || setToast(m.ask ? { t: m.t, act: { t: 'Lihat', f: () => acts.current.openPage('bagi') } } : m), []), net = useOnline(say), can = net.can, own = net.own;
   msg.current = setToast;
   // Belum ada "kamu" = pohonnya belum terisi. tamu: anggota yang belum ditunjuk di pohon, jadi pohonnya dilihat dari pemiliknya.
   const has = !!(raw.me && raw.people[raw.me]), guest = !!tree && raw.me !== tree.person_id, st = useMemo(() => (!has ? { ...raw, me: null } : guest ? { ...raw, tamu: nick(raw.people[raw.me]) } : raw), [raw, has, guest]);
@@ -120,11 +120,16 @@ function Main({ pal, msg, F, off0 }) {
   /* ---- halaman online: akun, bagikan, catatan ---- */
   const shutPage = useCallback(quick => { if (quick) return setPgs(l => l.slice(0, -1)); setPgs(l => { const i = l.map(p => !p.closing).lastIndexOf(true); return l.map((p, j) => (j === i ? { ...p, closing: true } : p)); }); wait(660, () => setPgs(l => l.filter(p => !p.closing))); }, []);
   const openPage = (id, o, note) => { if (pgs.some(p => p.id === id && !p.closing)) return; if (!note) setToast(null); setMenu(false); setPgs(l => [...l, { id, o, note, k: ++key.current }]); openLayer(shutPage); };
-  acts.current = { openPage };
-  useEffect(() => { if (net.back) { net.seenBack(); if (!code) openPage('akun'); } }, [net.back]);
+  acts.current = { openPage, sharing: pgs.some(p => p.id === 'bagi' && !p.closing) };
+  useEffect(() => { if (net.back) { net.seenBack(); if (!code && !asked.current) openPage('akun'); } }, [net.back]);
   // Pindah pohon: semua lapisan ditutup dan tampilan mulai dari awal
   const fresh = () => { closeLayers(layerCount()); setBirth(null); setTab('tree'); setAll(false); setFold(new Set()); setBare(false); setSearch(false); setQ(''); setFocus({ id: null, n: 0 }); };
   const openTree = async t => { if (await net.openTree(t)) { fresh(); endInvite(); return true; } return false; };
+  // Dari email "ada yang minta izin": langsung ke tempat menjawabnya. Belum masuk akun: masuk dulu, alamatnya ikut dibawa pulang.
+  useEffect(() => {
+    if (!asked.current || net.session === undefined) return; if (!net.session) return openPage('akun');
+    const id = asked.current; asked.current = null; dropAsked(); openTree(id).then(ok => ok && acts.current.openPage('bagi'));
+  }, [net.session]);
   const endInvite = () => { if (!code) return; dropInvite(); setCodeOut(true); wait(660, () => { setCode(null); setCodeOut(false); }); };
   const shareNow = async o => { if (!net.session) return openPage('akun', o); if (!tree && !(await net.share())) return; openPage('bagi', o); };
   // Pilih "ini kamu". Isi pohon tetap, hanya sudut pandangnya yang pindah.

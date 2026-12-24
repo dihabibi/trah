@@ -25,7 +25,7 @@ Penjelasan lengkapnya dalam bentuk video, 16 menit dengan daftar bab, ada di [br
 - `src/screens/`: Mulai, Detail, Form, Riwayat, Lainnya, Akun, Bagikan, Undangan, Catatan perubahan, Kamu yang mana
 - `src/store.js`: data yang sedang dibuka, satu tempat simpan per pohon
 - `src/cloud/`: login, sinkron, undangan, catatan perubahan. `online.js` menghubungkannya ke `App.js`, kontraknya di [docs/cloud.md](docs/cloud.md)
-- `supabase/migrations/`: tabel dan aturan izin, dijalankan berurutan
+- `supabase/migrations/`: tabel dan aturan izin, dijalankan berurutan. `0004_email.sql` boleh dilewati, isinya email ke pemilik pohon kalau ada yang minta izin
 - `src/palettes.js`: pilihan warna, bawaannya Samudra
 
 Halaman tidak memakai Expo Router, karena perpindahannya berupa lapisan yang membesar dari tempat yang diketuk. Data keluarga asli jangan ditaruh di repo ini, karena repo dan situsnya publik.

@@ -39,6 +39,7 @@ Pemilik tidak bisa menurunkan atau mengeluarkan dirinya. Baris tidak pernah diha
 - `supabase/migrations/0001_inti.sql` (tahap 2): semua tabel di atas, index, RLS dasar, `role_in(tree uuid) returns text` (`security definer`, `stable`, search_path dikunci), trigger `updated_at/updated_by`, larangan hapus untuk selain pemilik, `create_tree(p_name text, p_person text, p_my_name text, p_people jsonb, p_unions jsonb) returns uuid`, publikasi realtime untuk `people`, `unions`, `members`, `requests`.
 - `supabase/migrations/0002_undangan.sql` (tahap 3): fungsi undangan dan izin.
 - `supabase/migrations/0003_catatan.sql` (tahap 4): trigger pencatat ke `changes` dan fungsi pembatalan.
+- `supabase/migrations/0004_email.sql` (boleh tidak dijalankan): trigger di `requests` yang mengirim email ke pemilik pohon lewat Resend (`pg_net`, kunci di Vault). `mail_setup`, `mail_status`, `mail_off` hanya untuk SQL Editor. Gagal mengirim tidak pernah menggagalkan `ask_access`. Tombol di email membuka `?permintaan=<id pohon>`, dibaca `askedTree()` di `online.js`.
 
 ## API (`api` dioper sebagai prop, semua async, gagal = `throw new Error(pesan Indonesia yang siap ditampilkan)`)
 Dibuat oleh `makeApi(client)`; tiap tahap mengekspor bagiannya sendiri lalu digabung di `src/cloud/index.js`.

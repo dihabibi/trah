@@ -98,7 +98,7 @@ export default function Join({ api, code, session, onBack, onOpenTree, toast }) 
     role: () => <><Head {...hd} t="Mau minta izin apa?" x={`${own} tetap bisa mengubahnya nanti.`} />
       <Rise d={220} x={X} y={0} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 }}><Avatar p={{ n: me || '?' }} tone={pick === NEW ? 'sp' : 2} s={42} /><View style={{ flex: 1 }}><T w={6} numberOfLines={1}>{me}</T><T s={14} c={C.grey}>{pick === NEW ? 'Belum ada di pohon' : 'Pilihanmu'}</T></View><Link t="Ganti" c={C.acct} onPress={() => move('who', -1)} style={{ marginRight: -12 }} /></Rise>
       <View role="radiogroup" aria-label="Izin" style={{ marginTop: 16, gap: 10 }}>{WHAT.map(([r, x], i) => <Rise key={r} d={280 + i * 60} x={X} y={0}><Row card on={role === r} onPress={() => { setRole(r); setBad({}); }} t={ROLES[r]} x={x} /></Rise>)}</View></>,
-    wait: () => <><Head {...hd} t={`Menunggu jawaban ${own}`} x={`Permintaanmu sudah terkirim. ${own} tidak dapat pemberitahuan otomatis, jadi kabari saja supaya cepat dibuka.`} />
+    wait: () => <><Head {...hd} t={`Menunggu jawaban ${own}`} x={`Permintaanmu sudah terkirim. Kabari ${own} juga, supaya cepat dibuka.`} />
       <Acts><Go t={`Kabari ${own} lewat WhatsApp`} onPress={nudge} /><Go ghost t="Cek jawabannya" busy={busy === 'check'} doing="Mengecek" onPress={() => check()} />
         <T s={14} c={C.grey} aria-live="polite" style={{ textAlign: 'center' }}>{`Dicek sendiri tiap 15 detik${at ? `, terakhir jam ${clock(at)}` : ''}. Halaman ini boleh ditutup, permintaanmu tetap tersimpan.`}</T></Acts></>,
     no: () => <><Head {...hd} t={`${own} belum memberi izin`} x={`Permintaanmu ditolak. Mungkin ${own} belum mengenali akunmu atau namanya keliru. Tanyakan dulu, lalu minta lagi.`} />

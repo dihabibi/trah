@@ -9,7 +9,11 @@ import { useStore } from '../store';
 const web = Platform.OS === 'web' && typeof window !== 'undefined', AKUN = 'trah:buka-akun';
 const params = () => new URLSearchParams(window.location.search);
 export const inviteCode = () => (api && web ? params().get('undangan') : null);
-export const dropInvite = () => { if (!web) return; const u = new URL(window.location.href); u.searchParams.delete('undangan'); window.history.replaceState(window.history.state, '', u.toString()); };
+const drop = k => { if (!web) return; const u = new URL(window.location.href); u.searchParams.delete(k); window.history.replaceState(window.history.state, '', u.toString()); };
+export const dropInvite = () => drop('undangan');
+// ?permintaan=<id pohon>: tombol di email "ada yang minta izin" (0004_email.sql).
+export const askedTree = () => { const v = api && web ? params().get('permintaan') : null; return /^[0-9a-f-]{36}$/i.test(v || '') ? v : null; };
+export const dropAsked = () => drop('permintaan');
 
 export function useOnline(toast) {
   const { st, tree, uid, update, adopt, open, close, meta } = useStore();
